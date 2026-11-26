@@ -2,52 +2,87 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="LinkShop Online — A worldwide business discovery and digital showroom platform.">
-    <title>LinkShop Online</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkShop Online | Worldwide Business Plaza</title>
+  <link rel="stylesheet" href="new-style.css">
 </head>
 <body>
 
-    <header class="site-header">
-        <div class="brand">
-            <h1>LinkShop Online</h1>
-            <p>Worldwide Business Plaza</p>
-        </div>
+  <header class="header">
+    <a href="#home" class="logo">LinkShop<span>Online</span></a>
 
-        <nav class="main-navigation">
-            <a href="#explore">Explore</a>
-            <a href="#shops">Shops</a>
-            <a href="#offices">Offices</a>
-            <a href="#nearby">Nearby Businesses</a>
-        </nav>
-    </header>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open navigation">
+      ☰
+    </button>
 
-    <main>
-        <section class="welcome-section">
-            <h2>Discover the Business World</h2>
-            <p>
-                Explore businesses, products and professional
-                services from around the world.
-            </p>
-        </section>
+    <nav class="navigation" id="navigation">
+      <a href="#explore">Explore</a>
+      <a href="#shops">Shops</a>
+      <a href="#offices">Offices</a>
+      <a href="#nearby">Nearby Businesses</a>
+    </nav>
 
-        <section id="explore" class="world-section">
-            <div class="globe-container">
-                <div class="globe">
-                    <span>🌍</span>
-                    <h3>Explore the World</h3>
-                    <p>Discover businesses across the globe.</p>
-                </div>
-            </div>
-        </section>
-    </main>
+    <a href="#search" class="search-link">Search</a>
+  </header>
 
-    <footer>
-        <p>LinkShop Online &copy; 2026</p>
-    </footer>
+  <main id="home">
 
-    <script src="script.js"></script>
+    <section class="hero">
+      <p class="eyebrow">THE WORLDWIDE BUSINESS PLAZA</p>
+      <h1>Discover the Business World.</h1>
+      <p>
+        Explore businesses, products, and professional
+        services from around the world.
+      </p>
+      <a href="#explore" class="primary-button">Explore the World</a>
+    </section>
+
+    <section class="globe-section" id="explore">
+      <p class="eyebrow">GLOBAL DISCOVERY</p>
+      <h2>Explore Businesses Across the Globe</h2>
+      <div class="globe-placeholder">
+        <span>🌍</span>
+        <p>Our Interactive World Globe</p>
+        <small>Global business discovery starts here</small>
+      </div>
+    </section>
+
+    <section class="content-section" id="shops">
+      <p class="eyebrow">SHOP</p>
+      <h2>Explore Shops</h2>
+      <p>Discover businesses and the products they sell.</p>
+      <div class="section-link">Explore the Shop World →</div>
+    </section>
+
+    <section class="content-section" id="offices">
+      <p class="eyebrow">OFFICE</p>
+      <h2>Explore Offices</h2>
+      <p>Discover professional services, projects and portfolios.</p>
+      <div class="section-link">Explore Professional Businesses →</div>
+    </section>
+
+    <section class="content-section" id="nearby">
+      <p class="eyebrow">LOCAL DISCOVERY</p>
+      <h2>Nearby Businesses</h2>
+      <p>Discover businesses around your location.</p>
+    </section>
+
+    <section class="content-section" id="search">
+      <p class="eyebrow">GLOBAL SEARCH</p>
+      <h2>Find a Business</h2>
+      <input type="search" placeholder="Search businesses, products or services">
+      <button class="primary-button">Search</button>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>LinkShop Online</p>
+    <small>One Worldwide Business Plaza.</small>
+    <p>© 2026 LinkShop Online</p>
+  </footer>
+
+  <script src="script.js"></script>
 </body>
 </html>

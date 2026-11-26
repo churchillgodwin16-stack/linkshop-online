@@ -1,14 +1,9 @@
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+* {}
 
 body {
     font-family: Arial, sans-serif;
-    background: #071526;
-    color: white;
+    background: #071526;r: white;
 }
 
 .site-header {
@@ -78,10 +73,10 @@ body {
         #14517b 60%,
         #071526
     );
-    border: 3px solid #73bde5;
+    border: 3px sol73bde5;
     box-shadow: 0 0 35px #17618c;
     display: flex;
-    flex-direction: column;
+    flex-direction:umn;
     justify-content: center;
     align-items: center;
     text-align: center;
@@ -97,14 +92,11 @@ body {
     margin-bottom: 10px;
 }
 
-.globe p {
-    font-size: 13px;
     color: #d4e8f6;
 }
 
 footer {
     text-align: center;
-    padding: 25px;
     color: #a9bfd5;
     font-size: 12px;
 }

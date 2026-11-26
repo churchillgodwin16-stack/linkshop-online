@@ -1,6 +1,15 @@
 
-console.log("LinkShop Online is running.");
+const menuToggle = document.getElementById("menuToggle");
+const navigation = document.getElementById("navigation");
 
-document.addEventListener("DOMContentLoaded", function () {
-    console.log("Homepage successfully loaded.");
+menuToggle.addEventListener("click", function () {
+  navigation.classList.toggle("open");
 });
+
+navigation.querySelectorAll("a").forEach(function (link) {
+  link.addEventListener("click", function () {
+    navigation.classList.remove("open");
+  });
+});
+
+console.log("LinkShop Online is running successfully.");
