@@ -1,0 +1,110 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #071526;
+    color: white;
+}
+
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 30px;
+    background: #10253d;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.brand h1 {
+    font-size: 25px;
+}
+
+.brand p {
+    color: #a9bfd5;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.main-navigation {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.main-navigation a {
+    color: white;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.main-navigation a:hover {
+    color: #63c5ed;
+}
+
+.welcome-section {
+    text-align: center;
+    padding: 40px 20px 20px;
+}
+
+.welcome-section h2 {
+    font-size: 27px;
+    margin-bottom: 12px;
+}
+
+.welcome-section p {
+    color: #b8c9dc;
+    line-height: 1.6;
+}
+
+.world-section {
+    display: flex;
+    justify-content: center;
+    padding: 30px 15px;
+}
+
+.globe {
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle at 35% 30%,
+        #4ba9d3,
+        #14517b 60%,
+        #071526
+    );
+    border: 3px solid #73bde5;
+    box-shadow: 0 0 35px #17618c;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 25px;
+}
+
+.globe span {
+    font-size: 65px;
+    margin-bottom: 15px;
+}
+
+.globe h3 {
+    margin-bottom: 10px;
+}
+
+.globe p {
+    font-size: 13px;
+    color: #d4e8f6;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #a9bfd5;
+    font-size: 12px;
+}
