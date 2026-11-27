@@ -6,6 +6,7 @@
   --muted: #9aabc2;
   --accent: #36d6c2;
   --border: rgba(166, 200, 235, .2);
+  --glow: rgba(54, 214, 194, .55);
 }
 
 * {
@@ -22,8 +23,13 @@ body {
   min-height: 100vh;
   color: var(--text);
   background:
-    radial-gradient(ellipse at 50% 35%, #112d4d, var(--bg) 65%);
+    radial-gradient(
+      ellipse at 50% 35%,
+      #112d4d,
+      var(--bg) 68%
+    );
   font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
 }
 
 a {
@@ -31,7 +37,13 @@ a {
   text-decoration: none;
 }
 
+/* =========================================================
+   HEADER AND NAVIGATION
+========================================================= */
+
 .site-header {
+  position: relative;
+  z-index: 30;
   min-height: 72px;
   padding: 14px 5%;
   display: flex;
@@ -39,13 +51,14 @@ a {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 18px;
-  background: rgba(5, 15, 29, .94);
+  background: rgba(5, 15, 29, .96);
   border-bottom: 1px solid var(--border);
 }
 
 .brand {
   font-size: 20px;
   font-weight: 700;
+  letter-spacing: .2px;
 }
 
 .brand strong {
@@ -61,6 +74,7 @@ a {
 .main-nav a {
   color: var(--muted);
   font-size: 13px;
+  transition: color .2s ease;
 }
 
 .main-nav a.active,
@@ -68,9 +82,13 @@ a {
   color: var(--accent);
 }
 
+/* =========================================================
+   HERO SECTION
+========================================================= */
+
 .hero {
   text-align: center;
-  padding: 42px 18px 20px;
+  padding: 38px 18px 20px;
 }
 
 .eyebrow {
@@ -95,8 +113,13 @@ a {
   line-height: 1.6;
 }
 
+/* =========================================================
+   WORLD DISCOVERY AREA
+========================================================= */
+
 .world-section {
-  max-width: 1450px;
+  width: 100%;
+  max-width: 1550px;
   margin: auto;
   padding: 12px 3% 50px;
 }
@@ -124,64 +147,91 @@ a {
 .world-status i {
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 12px var(--accent);
 }
 
+/* =========================================================
+   GLOBE STAGE
+
+   Provides space around the Earth for floating displays.
+========================================================= */
+
 .world-stage {
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: min(78vw, 790px);
-  min-height: 530px;
+  height: min(72vw, 760px);
+  min-height: 590px;
   overflow: hidden;
   border-radius: 24px;
+
   background:
     radial-gradient(
-      ellipse at center,
-      rgba(35, 105, 155, .22),
-      rgba(7, 20, 38, .05) 55%,
+      ellipse at 50% 50%,
+      rgba(35, 105, 155, .20),
+      rgba(7, 20, 38, .08) 48%,
       transparent 75%
     );
+
+  box-shadow:
+    inset 0 0 65px rgba(0, 0, 0, .12);
 }
 
 #globeViz {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #globeViz canvas {
+  position: absolute;
+  inset: 0;
   display: block;
+  width: 100% !important;
+  height: 100% !important;
   max-width: 100%;
   outline: none;
   touch-action: none;
 }
 
+/* =========================================================
+   LOADING INDICATOR
+========================================================= */
+
 .globe-loading {
   position: absolute;
   inset: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 12px;
   color: var(--muted);
-  z-index: 2;
+  pointer-events: none;
 }
 
 .globe-loading span {
   font-size: 48px;
 }
 
+/* =========================================================
+   GLOBE CONTROLS
+========================================================= */
+
 .globe-controls {
   position: absolute;
   right: 15px;
   bottom: 22px;
-  z-index: 20;
+  z-index: 40;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -206,272 +256,309 @@ a {
   box-shadow: 0 0 14px rgba(54, 214, 194, .25);
 }
 
-/* Prominent geographical billboards */
+/* =========================================================
+   FLOATING PROMINENT BILLBOARDS
+
+   The display remains landscape-shaped.
+   The content itself floats without a heavy rectangular
+   card background or visible surrounding frame.
+========================================================= */
 
 .globe-business {
   position: relative;
-  width: 116px;
-  min-height: 94px;
+  display: block;
   overflow: visible;
-  border: 0;
-  background: transparent;
   color: white;
+  font-family: Arial, Helvetica, sans-serif;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.globe-business.prominent-business {
+  width: 108px !important;
+  height: 74px !important;
+  min-height: 74px !important;
+  opacity: 1;
+  z-index: 10;
   pointer-events: auto;
   cursor: pointer;
-  font-family: Arial, sans-serif;
-  transform: translate(-50%, -50%);
-  transform-origin: center center;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .35));
   transition:
     opacity .35s ease,
     filter .25s ease;
-  will-change: transform, opacity;
-  z-index: 10;
 }
 
-/* The actual billboard card */
+/* The visible content, not an obvious four-cornered panel */
 
-.globe-business .display-card {
-  position: relative;
-  width: 100%;
-  min-height: 94px;
+.prominent-business .display-shell {
+  position: absolute !important;
+  left: 50%;
+  top: 50%;
+  width: 108px !important;
+  height: 74px !important;
+  min-height: 74px !important;
   overflow: hidden;
-  border: 1px solid rgba(190, 225, 255, .65);
-  border-radius: 9px;
-  background: rgba(12, 32, 54, .97);
+
+  transform: translate(-50%, -50%);
+
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+
   box-shadow:
-    0 5px 18px rgba(0, 0, 0, .48),
-    0 0 9px rgba(54, 214, 194, .12);
+    0 5px 14px rgba(0, 0, 0, .30) !important;
+
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+
   transition:
-    border-color .2s ease,
-    box-shadow .2s ease,
-    filter .2s ease;
+    filter .2s ease,
+    box-shadow .2s ease;
 }
 
-.globe-business:hover .display-card,
-.globe-business.display-selected .display-card {
-  border-color: var(--accent);
+.prominent-business:hover .display-shell,
+.prominent-business:focus-visible .display-shell {
+  border: 0 !important;
+
   box-shadow:
-    0 5px 20px rgba(0, 0, 0, .5),
     0 0 12px rgba(54, 214, 194, .55),
-    0 0 25px rgba(54, 214, 194, .25);
+    0 0 25px rgba(54, 214, 194, .25) !important;
+
+  filter: brightness(1.12);
 }
 
-.globe-business img {
+.prominent-business img {
   display: block;
-  width: 100%;
-  height: 62px;
+  width: 100% !important;
+  height: 100% !important;
   object-fit: cover;
+  border: 0;
+  border-radius: 5px;
   pointer-events: none;
   -webkit-user-drag: none;
 }
 
-.display-caption {
-  padding: 5px 6px;
+/* Text naturally sits over the bottom of the image */
+
+.prominent-business .display-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding: 15px 6px 5px !important;
+
+  background: linear-gradient(
+    transparent,
+    rgba(0, 0, 0, .88)
+  );
+
   pointer-events: none;
 }
 
-.display-caption strong {
+.display-name {
   display: block;
-  font-size: 9px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.display-caption small {
-  display: block;
-  margin-top: 3px;
-  color: #b5c8dc;
+  color: #fff;
   font-size: 8px;
+  line-height: 1.2;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.display-tag {
+.display-location {
+  display: block;
+  color: rgba(235, 246, 255, .88);
+  font-size: 7px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Small floating category labels */
+
+.prominent-business .display-tag {
   position: absolute;
   top: 4px;
   left: 4px;
-  z-index: 2;
+  z-index: 3;
+
   padding: 3px 5px;
-  border-radius: 4px;
-  background: var(--accent);
+  border: 0;
+  border-radius: 3px;
+
+  background: rgba(54, 214, 194, .96);
   color: #05221f;
+
   font-size: 7px;
   font-weight: 800;
   letter-spacing: .3px;
+
   pointer-events: none;
 }
 
-.display-tag.ad-tag {
-  background: #ffc66d;
-  color: #34200a;
-}
+/* =========================================================
+   GEOGRAPHICAL CONNECTORS
 
-.display-tag.owner-tag {
-  background: #a99aff;
-  color: #1b123a;
-}
+   The anchor represents the real geographical location.
+   The line connects that point to the floating display.
+========================================================= */
 
-.owner-empty {
-  min-height: 94px;
-  padding: 10px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 5px;
-  text-align: center;
-  pointer-events: none;
-}
-
-.owner-empty strong {
-  font-size: 10px;
-}
-
-.owner-empty small {
-  color: #c0cce0;
-  font-size: 8px;
-  line-height: 1.4;
-}
-
-.owner-empty span {
-  color: var(--accent);
-  font-size: 21px;
-}
-
-/* Geographical anchor and connector */
-
-.display-connector {
-  position: absolute;
+.display-anchor {
+  position: absolute !important;
   left: 50%;
   top: 50%;
-  width: var(--connector-length, 0px);
-  height: 1px;
+
+  width: 7px !important;
+  height: 7px !important;
+
+  margin: -3.5px 0 0 -3.5px;
+
+  border: 1px solid #fff !important;
+  border-radius: 50%;
+
+  background: var(--accent) !important;
+
+  box-shadow:
+    0 0 7px var(--accent),
+    0 0 15px rgba(54, 214, 194, .85) !important;
+
+  pointer-events: none;
+  z-index: 3;
+}
+
+.display-connector {
+  position: absolute !important;
+  left: 50%;
+  top: 50%;
+
+  height: 1.5px !important;
+  width: 0;
+
   background: linear-gradient(
     90deg,
     rgba(54, 214, 194, .95),
-    rgba(54, 214, 194, .15)
-  );
-  transform-origin: left center;
-  transform: rotate(var(--connector-angle, 0deg));
-  pointer-events: none;
-  z-index: -1;
-}
+    rgba(54, 214, 194, .18)
+  ) !important;
 
-.display-anchor {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border: 1px solid white;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 9px var(--accent);
-  transform: translate(-50%, -50%);
+  transform-origin: 0 50%;
+
+  box-shadow:
+    0 0 5px rgba(54, 214, 194, .65);
+
   pointer-events: none;
   z-index: 1;
 }
 
-/* Small background previews: deliberately non-interactive */
+/* =========================================================
+   SMALL GEOGRAPHICAL PREVIEWS
 
-.globe-business.background-preview {
-  width: 30px;
-  min-height: 21px;
-  overflow: hidden;
-  border: 1px solid rgba(190, 225, 255, .35);
-  border-radius: 3px;
-  background: rgba(12, 32, 54, .8);
-  opacity: .8;
+   These stay behind prominent displays.
+   They are never interactive and never open the showroom.
+========================================================= */
+
+.globe-business.background-business {
+  width: 30px !important;
+  height: 21px !important;
+  min-height: 21px !important;
+
+  opacity: .65;
+  z-index: 1;
+
   pointer-events: none !important;
   cursor: default !important;
-  z-index: 1;
+
+  filter:
+    drop-shadow(0 0 4px rgba(54, 214, 194, .25));
 }
 
-.globe-business.background-preview .display-card {
-  min-height: 21px;
-  height: 21px;
+.background-business .display-shell {
+  position: absolute !important;
+  left: 50%;
+  top: 50%;
+
+  width: 30px !important;
+  height: 21px !important;
+  min-height: 21px !important;
+
   overflow: hidden;
-  border: 0;
-  border-radius: 2px;
-  box-shadow: none;
-  background: transparent;
-  pointer-events: none;
+
+  transform: translate(-50%, -50%);
+
+  border: 0 !important;
+  border-radius: 3px !important;
+
+  background: transparent !important;
+  box-shadow: none !important;
+
+  pointer-events: none !important;
+  cursor: default !important;
 }
 
-.globe-business.background-preview img {
-  width: 100%;
-  height: 21px;
+.background-business img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+
   object-fit: cover;
+  border: 0;
+  border-radius: 3px;
+
   pointer-events: none;
 }
 
-.globe-business.background-preview .display-caption,
-.globe-business.background-preview .display-tag,
-.globe-business.background-preview .display-anchor,
-.globe-business.background-preview .display-connector {
+.background-business .display-caption,
+.background-business .display-tag,
+.background-business .display-anchor,
+.background-business .display-connector {
   display: none !important;
 }
 
-.globe-business.local-business {
-  width: 102px;
-  min-height: 84px;
-}
-
-.globe-business.local-business .display-card {
-  min-height: 84px;
-}
-
-.globe-business.local-business img {
-  height: 53px;
-}
-
-.local-business .display-caption {
-  padding: 5px;
-}
-
-.local-business .display-caption strong {
-  font-size: 8px;
-}
-
-.local-business .display-caption small {
-  font-size: 7px;
-}
-
-.local-business .display-tag {
-  background: rgba(54, 214, 194, .95);
-  color: #05221f;
-  font-size: 6px;
-}
+/* =========================================================
+   CITY LABELS AND GEOGRAPHICAL ACTIVITY
+========================================================= */
 
 .globe-location-label {
   color: white;
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
+
   text-shadow:
     0 1px 5px #000,
     0 1px 8px #000;
-  white-space: nowrap;
+
   pointer-events: none;
 }
 
 .globe-hint {
-  text-align: center;
-  color: var(--muted);
-  font-size: 11px;
   padding: 12px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 11px;
 }
 
-/* Business showroom panel */
+/* =========================================================
+   BUSINESS DETAIL PANEL
+========================================================= */
 
 .business-detail {
   position: relative;
   max-width: 650px;
   margin: 15px auto;
   padding: 20px;
+
   border: 1px solid var(--border);
   border-radius: 16px;
+
   background: var(--panel);
 }
 
@@ -483,6 +570,7 @@ a {
   width: 100%;
   max-height: 270px;
   object-fit: cover;
+
   border-radius: 10px;
   margin: 10px 0;
 }
@@ -500,10 +588,13 @@ a {
 .business-detail button.action-link {
   margin-top: 12px;
   padding: 10px 15px;
+
   border: 0;
   border-radius: 8px;
+
   background: var(--accent);
   color: #06201e;
+
   font-weight: 700;
   cursor: pointer;
 }
@@ -517,6 +608,148 @@ a {
   cursor: pointer;
   touch-action: manipulation;
 }
+
+/* =========================================================
+   FULL-SCREEN BUSINESS SHOWROOM
+========================================================= */
+
+#linkshop-showroom {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+
+  display: none;
+  flex-direction: column;
+
+  background: #06101e;
+  color: white;
+
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+#linkshop-showroom.open {
+  display: flex;
+}
+
+#linkshop-showroom.minimized {
+  inset: auto 12px 12px auto;
+
+  width: min(320px, calc(100vw - 24px));
+  height: 64px;
+
+  border: 1px solid rgba(100, 210, 255, .65);
+  border-radius: 12px;
+
+  overflow: hidden;
+
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
+}
+
+.ls-showroom-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  min-height: 56px;
+  padding: 12px 14px;
+
+  background: #0b1b30;
+  border-bottom: 1px solid rgba(130, 200, 255, .18);
+}
+
+.ls-showroom-title {
+  min-width: 0;
+  overflow: hidden;
+
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-showroom-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.ls-showroom-actions button {
+  padding: 8px 10px;
+
+  border: 1px solid rgba(150, 210, 255, .35);
+  border-radius: 8px;
+
+  background: #142b45;
+  color: white;
+
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ls-showroom-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.ls-showroom-body img {
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+
+  border-radius: 12px;
+  background: #000;
+}
+
+.ls-showroom-info {
+  padding: 12px 2px;
+  line-height: 1.5;
+}
+
+.ls-showroom-info h2 {
+  margin: 8px 0;
+}
+
+.ls-showroom-info p {
+  margin: 7px 0;
+  color: #c0ccdc;
+  font-size: 13px;
+}
+
+.ls-showroom-save {
+  margin: 8px 0 18px;
+  padding: 10px 16px;
+
+  border: 1px solid #54c9ff;
+  border-radius: 9px;
+
+  background: #123d5b;
+  color: white;
+
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ls-showroom-save.saved {
+  background: #155c45;
+  border-color: #49d49c;
+}
+
+#linkshop-showroom.minimized .ls-showroom-body {
+  display: none;
+}
+
+#linkshop-showroom.minimized .ls-showroom-top {
+  min-height: 64px;
+  border: 0;
+}
+
+/* =========================================================
+   OTHER PAGE SECTIONS
+========================================================= */
 
 .other-sections {
   max-width: 1100px;
@@ -541,7 +774,25 @@ footer {
   font-size: 12px;
 }
 
-/* Mobile layout */
+/* =========================================================
+   TABLET LAYOUT
+========================================================= */
+
+@media (min-width: 651px) and (max-width: 1000px) {
+  .world-stage {
+    height: 680px;
+    min-height: 600px;
+  }
+
+  .world-section {
+    padding-left: 2%;
+    padding-right: 2%;
+  }
+}
+
+/* =========================================================
+   MOBILE LAYOUT
+========================================================= */
 
 @media (max-width: 650px) {
   .site-header {
@@ -566,20 +817,29 @@ footer {
   }
 
   .hero {
-    padding: 34px 18px 18px;
+    padding: 32px 18px 18px;
   }
 
   .world-section {
     padding: 12px 8px 35px;
   }
 
+  .world-heading {
+    align-items: flex-start;
+  }
+
   .world-heading h2 {
     font-size: 20px;
   }
 
+  .world-status {
+    font-size: 10px;
+  }
+
   .world-stage {
-    height: 540px;
-    min-height: 540px;
+    width: 100%;
+    height: 560px;
+    min-height: 560px;
     border-radius: 15px;
   }
 
@@ -593,67 +853,90 @@ footer {
     height: 38px;
   }
 
-  .globe-business {
-    width: 91px;
-    min-height: 77px;
+  /* Keep the same landscape proportions on mobile. */
+
+  .globe-business.prominent-business {
+    width: 108px !important;
+    height: 74px !important;
+    min-height: 74px !important;
   }
 
-  .globe-business .display-card {
-    min-height: 77px;
+  .prominent-business .display-shell {
+    width: 108px !important;
+    height: 74px !important;
+    min-height: 74px !important;
   }
 
-  .globe-business img {
-    height: 49px;
-  }
-
-  .display-caption {
-    padding: 4px;
-  }
-
-  .display-caption strong {
+  .prominent-business .display-name {
     font-size: 8px;
   }
 
-  .display-caption small {
+  .prominent-business .display-location {
     font-size: 7px;
   }
 
-  .display-tag {
-    font-size: 6px;
-    padding: 3px 4px;
-  }
-
-  .owner-empty {
-    min-height: 77px;
-    padding: 6px 3px;
-  }
-
-  .owner-empty strong {
-    font-size: 8px;
-  }
-
-  .owner-empty small {
+  .prominent-business .display-tag {
     font-size: 7px;
   }
 
-  .globe-business.local-business {
-    width: 83px;
-    min-height: 70px;
+  .globe-business.background-business {
+    width: 26px !important;
+    height: 19px !important;
+    min-height: 19px !important;
   }
 
-  .globe-business.local-business .display-card {
-    min-height: 70px;
+  .background-business .display-shell {
+    width: 26px !important;
+    height: 19px !important;
+    min-height: 19px !important;
   }
 
-  .globe-business.local-business img {
-    height: 44px;
+  .business-detail {
+    margin: 12px 8px;
+    padding: 15px;
   }
 
-  .local-business .display-caption strong {
-    font-size: 7px;
+  .ls-showroom-body {
+    padding: 12px;
+  }
+}
+
+/* =========================================================
+   SMALL PHONE SCREENS
+========================================================= */
+
+@media (max-width: 380px) {
+  .world-stage {
+    height: 530px;
+    min-height: 530px;
   }
 
-  .local-business .display-caption small {
-    font-size: 6px;
+  .world-heading h2 {
+    font-size: 18px;
+  }
+
+  .world-status {
+    font-size: 9px;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITY AND MOTION
+========================================================= */
+
+button:focus-visible,
+a:focus-visible,
+.prominent-business:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
   }
 }

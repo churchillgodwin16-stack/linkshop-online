@@ -1,25 +1,33 @@
 
 /* ============================================================
-   LINKSHOP ONLINE — GEOGRAPHICAL BUSINESS DISCOVERY
+   LINKSHOP ONLINE — GEOGRAPHICAL DISCOVERY ENGINE
 
    WORLD:
-   - Exactly seven featured continental billboard positions.
-   - One position for each continent.
-   - No separate advertising positions.
+   - Exactly seven continental featured displays.
+   - One for each continent.
+   - Fixed presentation positions around the Earth.
+   - Connectors point towards real geographical locations.
 
    LOCAL:
-   - Maximum seven prominent business displays.
-   - Only posts in the visitor's actual exploration area qualify.
-   - One to seven positions are occupied according to availability.
-   - More than seven candidates are ranked by geographical distance.
-   - New nearby posts replace less relevant posts as exploration moves.
-   - Small previews are never interactive.
-   - Only prominent displays can open the showroom.
+   - Maximum seven prominent nearby displays.
+   - Displays are selected by geographical distance.
+   - No unrelated distant businesses fill empty positions.
+   - Positions adjust automatically as the visitor explores.
 
-   GEOGRAPHY:
-   - Posts retain their real latitude and longitude.
-   - Display separation changes presentation only, never coordinates.
-   - No manual dragging or saved offsets.
+   BACKGROUND:
+   - 2,000 geographical business points.
+   - Limited image previews appear during closer exploration.
+   - Background previews are never interactive.
+
+   SHOWROOM:
+   - Only prominent displays open the showroom.
+   - Save, minimize and close functions are preserved.
+============================================================ */
+
+"use strict";
+
+/* ============================================================
+   1. PAGE ELEMENTS AND GLOBAL STATE
 ============================================================ */
 
 const globeContainer = document.getElementById("globeViz");
@@ -32,29 +40,37 @@ const zoomOutButton = document.getElementById("zoomOut");
 const resetButton = document.getElementById("resetGlobe");
 
 let globeInstance = null;
+let overlayLayer = null;
+
 let allPosts = [];
-let visiblePosts = [];
-let prominentIds = new Set();
 let postById = new Map();
+
+let prominentIds = new Set();
+let activePost = null;
+let isShowroomOpen = false;
 
 let refreshTimer = null;
 let layoutFrame = null;
 let lastSelection = "";
-let activePost = null;
-let isShowroomOpen = false;
 
-const LOCAL_DISPLAY_LIMIT = 7;
 const WORLD_FEATURED_LIMIT = 7;
+const LOCAL_DISPLAY_LIMIT = 7;
 
-const DISPLAY_WIDTH = 108;
-const DISPLAY_HEIGHT = 74;
-const DISPLAY_GAP = 13;
+/* Maximum number of small image previews created at once. */
+const LOCAL_PREVIEW_LIMIT = 55;
 
-const WORLD_ALTITUDE = 2.3;
-const PREVIEW_LIMIT = 2000;
+/* Globe opening position. */
+const INITIAL_VIEW = {
+  lat: 18,
+  lng: 10,
+  altitude: 3.35
+};
+
+/* Discovery transition thresholds. */
+const WORLD_ALTITUDE = 2.8;
 
 /* ============================================================
-   1. POPULATED CITY LOCATIONS
+   2. CITY LOCATIONS
 ============================================================ */
 
 const cities = [
@@ -76,6 +92,7 @@ const cities = [
   ["Cape Town","South Africa",-33.9249,18.4241],
   ["Cairo","Egypt",30.0444,31.2357],
   ["Casablanca","Morocco",33.5731,-7.5898],
+
   ["London","United Kingdom",51.5072,-0.1276],
   ["Manchester","United Kingdom",53.4808,-2.2426],
   ["Paris","France",48.8566,2.3522],
@@ -87,6 +104,7 @@ const cities = [
   ["Rome","Italy",41.9028,12.4964],
   ["Amsterdam","Netherlands",52.3676,4.9041],
   ["Istanbul","Turkey",41.0082,28.9784],
+
   ["Dubai","United Arab Emirates",25.2048,55.2708],
   ["Riyadh","Saudi Arabia",24.7136,46.6753],
   ["Doha","Qatar",25.2854,51.531],
@@ -105,9 +123,11 @@ const cities = [
   ["Beijing","China",39.9042,116.4074],
   ["Shanghai","China",31.2304,121.4737],
   ["Hong Kong","China",22.3193,114.1694],
+
   ["Sydney","Australia",-33.8688,151.2093],
   ["Melbourne","Australia",-37.8136,144.9631],
   ["Auckland","New Zealand",-36.8509,174.7645],
+
   ["New York","United States",40.7128,-74.006],
   ["Los Angeles","United States",34.0522,-118.2437],
   ["Chicago","United States",41.8781,-87.6298],
@@ -116,6 +136,7 @@ const cities = [
   ["Toronto","Canada",43.6532,-79.3832],
   ["Vancouver","Canada",49.2827,-123.1207],
   ["Mexico City","Mexico",19.4326,-99.1332],
+
   ["São Paulo","Brazil",-23.5505,-46.6333],
   ["Rio de Janeiro","Brazil",-22.9068,-43.1729],
   ["Buenos Aires","Argentina",-34.6037,-58.3816],
@@ -123,26 +144,86 @@ const cities = [
 ];
 
 /* ============================================================
-   2. BUSINESS DISPLAY CONTENT
+   3. DEMONSTRATION CONTENT
 ============================================================ */
 
 const contentTypes = [
-  {type:"SHOP",category:"Fashion",name:"Fashion Collection",image:"https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700"},
-  {type:"SHOP",category:"Footwear",name:"Footwear Collection",image:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700"},
-  {type:"SHOP",category:"Technology",name:"Electronics Display",image:"https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700"},
-  {type:"SHOP",category:"Furniture",name:"Furniture Collection",image:"https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=700"},
-  {type:"SHOP",category:"Food",name:"Food and Dining",image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700"},
-  {type:"SHOP",category:"Beauty",name:"Beauty Products",image:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700"},
-  {type:"OFFICE",category:"Creative",name:"Creative Portfolio",image:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=700"},
-  {type:"OFFICE",category:"Professional",name:"Professional Services",image:"https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=700"},
-  {type:"OFFICE",category:"Construction",name:"Construction Projects",image:"https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=700"},
-  {type:"SHOP",category:"Mobile",name:"Mobile Phone Collection",image:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700"},
-  {type:"SHOP",category:"Jewellery",name:"Jewellery Collection",image:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=700"},
-  {type:"OFFICE",category:"Travel",name:"Travel Services",image:"https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=700"}
+  {
+    type:"SHOP",
+    category:"Fashion",
+    name:"Fashion Collection",
+    image:"https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Footwear",
+    name:"Footwear Collection",
+    image:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Technology",
+    name:"Electronics Display",
+    image:"https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Furniture",
+    name:"Furniture Collection",
+    image:"https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Food",
+    name:"Food and Dining",
+    image:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Beauty",
+    name:"Beauty Products",
+    image:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700"
+  },
+  {
+    type:"OFFICE",
+    category:"Creative",
+    name:"Creative Portfolio",
+    image:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=700"
+  },
+  {
+    type:"OFFICE",
+    category:"Professional",
+    name:"Professional Services",
+    image:"https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=700"
+  },
+  {
+    type:"OFFICE",
+    category:"Construction",
+    name:"Construction Projects",
+    image:"https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Mobile",
+    name:"Mobile Phone Collection",
+    image:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700"
+  },
+  {
+    type:"SHOP",
+    category:"Jewellery",
+    name:"Jewellery Collection",
+    image:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=700"
+  },
+  {
+    type:"OFFICE",
+    category:"Travel",
+    name:"Travel Services",
+    image:"https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=700"
+  }
 ];
 
 /* ============================================================
-   3. GENERATE 2,000 DEMONSTRATION BUSINESSES
+   4. GENERATE 2,000 GEOGRAPHICAL POSTS
 ============================================================ */
 
 function seededRandom(seed) {
@@ -166,7 +247,8 @@ function generatePosts() {
     const [cityName,country,centerLat,centerLng] = city;
     const random = seededRandom(cityIndex + 721);
 
-    const count = Math.floor(2000 / cities.length) +
+    const count =
+      Math.floor(2000 / cities.length) +
       (cityIndex < 2000 % cities.length ? 1 : 0);
 
     for (let i = 0; i < count && index < 2000; i++) {
@@ -177,14 +259,21 @@ function generatePosts() {
       const angle = random() * Math.PI * 2;
       const distance = 0.025 + Math.sqrt(random()) * 0.32;
 
-      const lat = Math.max(-84,Math.min(84,
-        centerLat + Math.cos(angle) * distance
-      ));
+      const lat = Math.max(
+        -84,
+        Math.min(
+          84,
+          centerLat + Math.cos(angle) * distance
+        )
+      );
 
       const lng = normalizeLongitude(
         centerLng +
         (Math.sin(angle) * distance) /
-        Math.max(0.2,Math.cos(centerLat * Math.PI / 180))
+        Math.max(
+          0.2,
+          Math.cos(centerLat * Math.PI / 180)
+        )
       );
 
       posts.push({
@@ -198,8 +287,10 @@ function generatePosts() {
         lng,
         image:content.image,
         sponsored:i % 17 === 0,
-        description:`${content.category} ${content.type.toLowerCase()} demonstration in ${cityName}, ${country}.`,
-        demoAccount:`@${cityName.toLowerCase().replace(/\s/g,"")}_business_${i + 1}`,
+        description:
+          `${content.category} ${content.type.toLowerCase()} demonstration in ${cityName}, ${country}.`,
+        demoAccount:
+          `@${cityName.toLowerCase().replace(/\s/g,"")}_business_${i + 1}`,
         isDemo:true
       });
 
@@ -213,10 +304,10 @@ function generatePosts() {
 allPosts = generatePosts();
 postById = new Map(allPosts.map(post => [post.id,post]));
 
-console.log("LinkShop demonstration businesses:",allPosts.length);
+console.log("LinkShop posts generated:",allPosts.length);
 
 /* ============================================================
-   4. GEOGRAPHICAL DISTANCE
+   5. GEOGRAPHICAL CALCULATIONS
 ============================================================ */
 
 function distanceBetween(lat1,lng1,lat2,lng2) {
@@ -235,26 +326,26 @@ function distanceBetween(lat1,lng1,lat2,lng2) {
   ) * 180 / Math.PI;
 }
 
-/*
-  The search radius contracts as the visitor zooms in.
-  It does not use a fixed number of businesses to fill
-  the prominent positions.
-*/
+function getDiscoveryLevel(altitude) {
+  if (altitude > WORLD_ALTITUDE) return "world";
+  if (altitude > 1.75) return "continent";
+  if (altitude > 1.0) return "country";
+  if (altitude > 0.48) return "region";
+  return "neighbourhood";
+}
 
 function getDiscoveryRadius(altitude) {
   return Math.max(
     0.08,
-    Math.min(180,altitude * 12)
+    Math.min(45,altitude * 5.5)
   );
 }
 
-function getDiscoveryLevel(altitude) {
-  if (altitude > WORLD_ALTITUDE) return "world";
-  if (altitude > 1.35) return "continent";
-  if (altitude > 0.78) return "country";
-  if (altitude > 0.38) return "region";
-  return "neighbourhood";
-}
+/*
+  Only posts inside the current exploration radius qualify.
+  The list is ranked geographically, not by a fixed business
+  list or by unrelated distant content.
+*/
 
 function findNearbyPosts(pov,altitude) {
   const radius = getDiscoveryRadius(altitude);
@@ -262,13 +353,19 @@ function findNearbyPosts(pov,altitude) {
 
   for (const post of allPosts) {
     const distance = distanceBetween(
-      pov.lat,pov.lng,post.lat,post.lng
+      pov.lat,
+      pov.lng,
+      post.lat,
+      post.lng
     );
 
     if (distance > radius) continue;
     if (distance > 90) continue;
 
-    results.push({post,distance});
+    results.push({
+      post,
+      distance
+    });
   }
 
   results.sort((a,b) => {
@@ -283,70 +380,98 @@ function findNearbyPosts(pov,altitude) {
 }
 
 /* ============================================================
-   5. SEVEN CONTINENTAL WORLD POSITIONS
+   6. SEVEN CONTINENTS
 ============================================================ */
-
-/*
-  Each opening-world position belongs to one continent.
-
-  The content is selected from posts geographically inside
-  that continent. Antarctica uses a clearly labelled
-  exploration placeholder because the demonstration dataset
-  contains no Antarctic businesses.
-*/
 
 const continents = [
   {
     name:"Africa",
     lat:0,
     lng:20,
-    bounds:{minLat:-36,maxLat:38,minLng:-20,maxLng:52}
+    bounds:{
+      minLat:-36,
+      maxLat:38,
+      minLng:-20,
+      maxLng:52
+    }
   },
   {
     name:"Antarctica",
     lat:-78,
     lng:20,
-    bounds:{minLat:-90,maxLat:-60,minLng:-180,maxLng:180}
+    bounds:{
+      minLat:-90,
+      maxLat:-60,
+      minLng:-180,
+      maxLng:180
+    }
   },
   {
     name:"Asia",
     lat:35,
     lng:95,
-    bounds:{minLat:-12,maxLat:82,minLng:45,maxLng:180}
+    bounds:{
+      minLat:-12,
+      maxLat:82,
+      minLng:45,
+      maxLng:180
+    }
   },
   {
     name:"Europe",
     lat:52,
     lng:15,
-    bounds:{minLat:35,maxLat:72,minLng:-12,maxLng:45}
+    bounds:{
+      minLat:35,
+      maxLat:72,
+      minLng:-12,
+      maxLng:45
+    }
   },
   {
     name:"North America",
     lat:40,
     lng:-105,
-    bounds:{minLat:7,maxLat:85,minLng:-170,maxLng:-50}
+    bounds:{
+      minLat:7,
+      maxLat:85,
+      minLng:-170,
+      maxLng:-50
+    }
   },
   {
     name:"South America",
     lat:-20,
     lng:-60,
-    bounds:{minLat:-57,maxLat:14,minLng:-82,maxLng:-33}
+    bounds:{
+      minLat:-57,
+      maxLat:14,
+      minLng:-82,
+      maxLng:-33
+    }
   },
   {
     name:"Oceania",
     lat:-25,
     lng:135,
-    bounds:{minLat:-50,maxLat:0,minLng:110,maxLng:180}
+    bounds:{
+      minLat:-50,
+      maxLat:0,
+      minLng:110,
+      maxLng:180
+    }
   }
 ];
 
 function isInsideContinent(post,continent) {
   const bounds = continent.bounds;
 
-  return post.lat >= bounds.minLat &&
+  return (
+    post.lat >= bounds.minLat &&
     post.lat <= bounds.maxLat &&
     post.lng >= bounds.minLng &&
-    post.lng <= bounds.maxLng;
+    post.lng <= bounds.maxLng
+  );
 }
 
 function createAntarcticaPlaceholder() {
@@ -360,7 +485,8 @@ function createAntarcticaPlaceholder() {
     lat:-78,
     lng:20,
     image:"https://images.unsplash.com/photo-1517783999520-f068d7431a60?w=700",
-    description:"Explore the Antarctic region. No demonstration business accounts are currently available here.",
+    description:
+      "Explore the Antarctic region. No demonstration business accounts are currently available here.",
     demoAccount:"Continental exploration",
     isContinentPlaceholder:true
   };
@@ -382,41 +508,33 @@ function selectWorldFeatured() {
         !usedIds.has(post.id)
       )
       .sort((a,b) => {
-        const distanceA = distanceBetween(
-          continent.lat,continent.lng,a.lat,a.lng
+        const da = distanceBetween(
+          continent.lat,
+          continent.lng,
+          a.lat,
+          a.lng
         );
 
-        const distanceB = distanceBetween(
-          continent.lat,continent.lng,b.lat,b.lng
+        const db = distanceBetween(
+          continent.lat,
+          continent.lng,
+          b.lat,
+          b.lng
         );
 
-        return distanceA - distanceB;
+        return da - db;
       });
 
     if (candidates.length) {
-      const selectedPost = candidates[0];
-      selected.push(selectedPost);
-      usedIds.add(selectedPost.id);
+      selected.push(candidates[0]);
+      usedIds.add(candidates[0].id);
     }
   }
 
   return selected.slice(0,WORLD_FEATURED_LIMIT);
 }
 
-/* ============================================================
-   6. PROMINENT AND SMALL PREVIEW SELECTION
-============================================================ */
-
-/*
-  The seven positions are not seven permanent businesses.
-
-  They are filled only by qualifying posts in the current
-  exploration area.
-
-  Nearest qualifying posts receive priority. If there are
-  fewer than seven qualifying posts, unused positions remain
-  empty. No distant posts are imported to fill them.
-*/
+/* Select the nearest qualifying local posts. */
 
 function selectLocalProminentPosts(candidates) {
   return candidates
@@ -424,86 +542,119 @@ function selectLocalProminentPosts(candidates) {
     .map(item => item.post);
 }
 
-function selectLocalBackgroundPosts(
-  candidates,
-  prominentSet,
-  limit = PREVIEW_LIMIT
-) {
-  const result = [];
+/* ============================================================
+   7. CREATE THE SEPARATE PRESENTATION LAYER
+============================================================ */
 
-  for (const item of candidates) {
-    if (prominentSet.has(item.post.id)) continue;
+/*
+  Important architectural change:
 
-    result.push(item.post);
+  The globe itself contains geographical points and activity
+  lights. Featured billboards are no longer all created as
+  heavyweight HTML globe objects.
 
-    if (result.length >= limit) break;
+  This separate overlay allows us to position seven featured
+  displays around the Earth without changing post coordinates.
+*/
+
+function createOverlayLayer() {
+  if (overlayLayer && overlayLayer.isConnected) {
+    return overlayLayer;
   }
 
-  return result;
+  overlayLayer = document.createElement("div");
+  overlayLayer.id = "linkshop-discovery-layer";
+
+  overlayLayer.style.cssText = `
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    pointer-events:none;
+    z-index:8;
+    isolation:isolate;
+  `;
+
+  globeContainer.appendChild(overlayLayer);
+
+  return overlayLayer;
 }
 
 /* ============================================================
-   7. CREATE LANDSCAPE BILLBOARD ELEMENTS
+   8. DISPLAY ELEMENT CREATION
 ============================================================ */
 
-function createPostElement(post) {
-  const isProminent = prominentIds.has(post.id);
-
+function createDisplayElement(post,kind) {
   const element = document.createElement("div");
 
   element.className = "globe-business";
-  element.classList.add(
-    isProminent ? "prominent-business" : "background-business"
-  );
-
   element.dataset.postId = post.id;
+  element.dataset.kind = kind;
 
-  if (isProminent) {
+  if (kind === "world" || kind === "local") {
+    element.classList.add("prominent-business");
+    element.classList.add(
+      kind === "local" ? "local-business" : "world-business"
+    );
+
     element.setAttribute("role","button");
     element.setAttribute("tabindex","0");
     element.setAttribute(
-      "aria-label",`Open ${post.name}`
+      "aria-label",
+      `Open ${post.name}`
     );
+
+    element.style.pointerEvents = "auto";
   } else {
+    element.classList.add(
+      "background-preview",
+      "background-business"
+    );
+
     element.setAttribute("aria-hidden","true");
+    element.style.pointerEvents = "none";
   }
 
-  const shell = document.createElement("div");
-  shell.className = "display-shell";
+  const card = document.createElement("div");
+  card.className = "display-card";
 
   const image = document.createElement("img");
   image.src = post.image;
-  image.alt = isProminent ? post.name : "";
+  image.alt = kind === "preview" ? "" : post.name;
   image.draggable = false;
   image.decoding = "async";
-  image.loading = isProminent ? "eager" : "lazy";
+  image.loading = kind === "preview" ? "lazy" : "eager";
 
   const caption = document.createElement("div");
   caption.className = "display-caption";
 
-  const name = document.createElement("span");
-  name.className = "display-name";
+  const name = document.createElement("strong");
   name.textContent = post.name;
 
-  const location = document.createElement("span");
-  location.className = "display-location";
-  location.textContent = [post.city,post.country]
-    .filter(Boolean).join(", ");
+  const location = document.createElement("small");
+  location.textContent = [
+    post.city,
+    post.country
+  ].filter(Boolean).join(", ");
 
   caption.append(name,location);
-  shell.append(image,caption);
+  card.append(image,caption);
 
-  if (isProminent) {
+  if (kind !== "preview") {
     const tag = document.createElement("span");
     tag.className = "display-tag";
 
-    tag.textContent = post.isContinentPlaceholder
-      ? "EXPLORE"
-      : post.type === "PROFILE"
-        ? "YOUR SPACE"
-        : post.type;
+    if (post.isContinentPlaceholder) {
+      tag.textContent = "EXPLORE";
+    } else if (post.sponsored) {
+      tag.textContent = "FEATURED";
+      tag.classList.add("ad-tag");
+    } else {
+      tag.textContent = post.type;
+    }
 
-    shell.appendChild(tag);
+    card.appendChild(tag);
 
     const anchor = document.createElement("span");
     anchor.className = "display-anchor";
@@ -513,43 +664,31 @@ function createPostElement(post) {
 
     element.append(anchor,connector);
 
-    enableProminentInteraction(element,post);
+    attachDisplayInteraction(element,post);
   }
 
-  element.appendChild(shell);
+  element.appendChild(card);
 
   return element;
 }
 
 /* ============================================================
-   8. PROMINENT DISPLAY INTERACTION
+   9. PROMINENT DISPLAY INTERACTION
 ============================================================ */
 
-/*
-  Only prominent displays respond to taps.
-
-  Small previews have no click listener and cannot open
-  the showroom.
-
-  Tapping a prominent display opens its business showroom.
-  There is no manual dragging of the billboard away from
-  its geographical anchor.
-*/
-
-function enableProminentInteraction(element,post) {
-  const shell = element.querySelector(".display-shell");
-
-  if (!shell) return;
-
-  shell.addEventListener("pointerdown",event => {
+function attachDisplayInteraction(element,post) {
+  element.addEventListener("pointerdown",event => {
     event.stopPropagation();
   });
 
-  shell.addEventListener("click",event => {
+  element.addEventListener("click",event => {
     event.preventDefault();
     event.stopPropagation();
 
-    if (!isShowroomOpen) {
+    if (
+      prominentIds.has(post.id) &&
+      !isShowroomOpen
+    ) {
       openPost(post);
     }
   });
@@ -558,7 +697,10 @@ function enableProminentInteraction(element,post) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
 
-      if (!isShowroomOpen) {
+      if (
+        prominentIds.has(post.id) &&
+        !isShowroomOpen
+      ) {
         openPost(post);
       }
     }
@@ -566,183 +708,475 @@ function enableProminentInteraction(element,post) {
 }
 
 /* ============================================================
-   9. DISPLAY AND SHOWROOM STYLES
+   10. DISPLAY LAYER HELPERS
 ============================================================ */
 
-function addDisplayStyles() {
-  if (document.getElementById("linkshop-control-styles")) return;
+function clearOverlay() {
+  if (!overlayLayer) return;
+  overlayLayer.replaceChildren();
+}
+
+function getScreenPosition(lat,lng,altitude = 0.02) {
+  if (!globeInstance) return null;
+
+  try {
+    const position = globeInstance.getScreenCoords(
+      lat,
+      lng,
+      altitude
+    );
+
+    if (
+      !position ||
+      !Number.isFinite(position.x) ||
+      !Number.isFinite(position.y)
+    ) {
+      return null;
+    }
+
+    return {
+      x:position.x,
+      y:position.y
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isOnVisibleHemisphere(lat,lng,pov) {
+  return distanceBetween(
+    pov.lat,
+    pov.lng,
+    lat,
+    lng
+  ) < 88;
+}
+
+function setElementPosition(element,x,y) {
+  element.style.left = `${x}px`;
+  element.style.top = `${y}px`;
+}
+
+/* ============================================================
+   11. WORLDWIDE BILLBOARD POSITIONS
+============================================================ */
+
+/*
+  These are presentation positions, not geographical
+  coordinates.
+
+  The seven positions are arranged around the Earth.
+  Their connectors still point to the actual post location.
+
+  CSS will provide the final responsive dimensions.
+*/
+
+function getWorldSlots(width,height) {
+  const mobile = width <= 650;
+
+  if (mobile) {
+    return [
+      {x:0.20,y:0.13},
+      {x:0.80,y:0.13},
+      {x:0.14,y:0.36},
+      {x:0.86,y:0.36},
+      {x:0.14,y:0.62},
+      {x:0.86,y:0.62},
+      {x:0.50,y:0.86}
+    ];
+  }
+
+  return [
+    {x:0.17,y:0.16},
+    {x:0.50,y:0.09},
+    {x:0.83,y:0.16},
+    {x:0.11,y:0.50},
+    {x:0.89,y:0.50},
+    {x:0.24,y:0.84},
+    {x:0.76,y:0.84}
+  ];
+}
+
+function getCardDimensions(kind) {
+  const width = globeContainer.clientWidth;
+  const mobile = width <= 650;
+
+  if (kind === "preview") {
+    return {
+      width:30,
+      height:21
+    };
+  }
+
+  if (kind === "local") {
+    return mobile
+      ? {width:83,height:70}
+      : {width:102,height:84};
+  }
+
+  return mobile
+    ? {width:91,height:77}
+    : {width:116,height:94};
+}
+
+function positionConnector(element,anchorX,anchorY,cardX,cardY) {
+  const connector = element.querySelector(".display-connector");
+
+  if (!connector) return;
+
+  const dx = anchorX - cardX;
+  const dy = anchorY - cardY;
+
+  const length = Math.hypot(dx,dy);
+  const angle = Math.atan2(dy,dx) * 180 / Math.PI;
+
+  connector.style.width = `${length}px`;
+  connector.style.transform = `rotate(${angle}deg)`;
+}
+
+function positionWorldBillboards(posts) {
+  if (!overlayLayer) return;
+
+  const width = globeContainer.clientWidth;
+  const height = globeContainer.clientHeight;
+
+  const slots = getWorldSlots(width,height);
+  const dimensions = getCardDimensions("world");
+
+  posts.forEach((post,index) => {
+    const continent = continents[index];
+    if (!continent) return;
+
+    const element = createDisplayElement(post,"world");
+
+    const slot = slots[index];
+
+    const cardX = width * slot.x;
+    const cardY = height * slot.y;
+
+    element.style.width = `${dimensions.width}px`;
+    element.style.height = `${dimensions.height}px`;
+
+    setElementPosition(element,cardX,cardY);
+
+    const anchor = getScreenPosition(
+      post.lat,
+      post.lng,
+      0.02
+    );
+
+    if (anchor) {
+      positionConnector(
+        element,
+        anchor.x,
+        anchor.y,
+        cardX,
+        cardY
+      );
+
+      const anchorElement =
+        element.querySelector(".display-anchor");
+
+      if (anchorElement) {
+        anchorElement.style.left =
+          `${anchor.x - cardX}px`;
+
+        anchorElement.style.top =
+          `${anchor.y - cardY}px`;
+      }
+    }
+
+    element.dataset.continent = continent.name;
+
+    overlayLayer.appendChild(element);
+  });
+}
+
+/* ============================================================
+   12. LOCAL BILLBOARD ARRANGEMENT
+============================================================ */
+
+/*
+  Local cards remain associated with their true geographical
+  coordinates.
+
+  Their presentation positions are adjusted only to prevent
+  cards from covering one another.
+
+  No geographical post coordinates are modified.
+*/
+
+function rectanglesOverlap(a,b,gap = 12) {
+  return !(
+    a.right + gap < b.left ||
+    a.left - gap > b.right ||
+    a.bottom + gap < b.top ||
+    a.top - gap > b.bottom
+  );
+}
+
+function getLocalCandidates(width,height) {
+  const candidates = [];
+
+  const mobile = width <= 650;
+
+  const rings = mobile
+    ? [
+        {radius:68,count:8},
+        {radius:125,count:12},
+        {radius:180,count:16},
+        {radius:225,count:20}
+      ]
+    : [
+        {radius:95,count:8},
+        {radius:165,count:12},
+        {radius:235,count:16},
+        {radius:305,count:20}
+      ];
+
+  candidates.push([0,0]);
+
+  for (const ring of rings) {
+    for (let i = 0; i < ring.count; i++) {
+      const angle =
+        Math.PI * 2 * i / ring.count -
+        Math.PI / 2;
+
+      candidates.push([
+        Math.cos(angle) * ring.radius,
+        Math.sin(angle) * ring.radius
+      ]);
+    }
+  }
+
+  return candidates;
+}
+
+function positionLocalBillboards(posts) {
+  if (!overlayLayer || !posts.length) return;
+
+  const width = globeContainer.clientWidth;
+  const height = globeContainer.clientHeight;
+
+  const dimensions = getCardDimensions("local");
+  const candidates = getLocalCandidates(width,height);
+
+  const pov = globeInstance.pointOfView();
+  const placed = [];
+
+  const items = posts.map(post => {
+    const anchor = getScreenPosition(
+      post.lat,
+      post.lng,
+      0.02
+    );
+
+    if (!anchor) return null;
+
+    return {
+      post,
+      anchor
+    };
+  }).filter(Boolean);
+
+  items.sort((a,b) => {
+    const da = distanceBetween(
+      pov.lat,
+      pov.lng,
+      a.post.lat,
+      a.post.lng
+    );
+
+    const db = distanceBetween(
+      pov.lat,
+      pov.lng,
+      b.post.lat,
+      b.post.lng
+    );
+
+    return da - db;
+  });
+
+  for (const item of items) {
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const [dx,dy] of candidates) {
+      const cardX = item.anchor.x + dx;
+      const cardY = item.anchor.y + dy;
+
+      const rect = {
+        left:cardX - dimensions.width / 2,
+        right:cardX + dimensions.width / 2,
+        top:cardY - dimensions.height / 2,
+        bottom:cardY + dimensions.height / 2
+      };
+
+      let collision = false;
+
+      for (const other of placed) {
+        if (rectanglesOverlap(rect,other.rect)) {
+          collision = true;
+          break;
+        }
+      }
+
+      if (collision) continue;
+
+      const outside =
+        Math.max(0,-rect.left) +
+        Math.max(0,rect.right - width) +
+        Math.max(0,-rect.top) +
+        Math.max(0,rect.bottom - height);
+
+      const score =
+        Math.hypot(dx,dy) +
+        outside * 5;
+
+      if (score < bestScore) {
+        bestScore = score;
+
+        best = {
+          x:cardX,
+          y:cardY,
+          rect,
+          anchor:item.anchor
+        };
+      }
+    }
+
+    if (!best) continue;
+
+    const element = createDisplayElement(
+      item.post,
+      "local"
+    );
+
+    element.style.width = `${dimensions.width}px`;
+    element.style.height = `${dimensions.height}px`;
+
+    setElementPosition(
+      element,
+      best.x,
+      best.y
+    );
+
+    positionConnector(
+      element,
+      best.anchor.x,
+      best.anchor.y,
+      best.x,
+      best.y
+    );
+
+    const anchorElement =
+      element.querySelector(".display-anchor");
+
+    if (anchorElement) {
+      anchorElement.style.left =
+        `${best.anchor.x - best.x}px`;
+
+      anchorElement.style.top =
+        `${best.anchor.y - best.y}px`;
+    }
+
+    overlayLayer.appendChild(element);
+
+    placed.push({
+      rect:best.rect
+    });
+  }
+}
+
+/* ============================================================
+   13. SMALL GEOGRAPHICAL IMAGE PREVIEWS
+============================================================ */
+
+/*
+  At worldwide distance, the globe uses lightweight points
+  for the 2,000 posts.
+
+  When the visitor zooms in, a limited number of small image
+  previews appear at their actual geographical positions.
+
+  They are always behind prominent billboards and cannot
+  open the showroom.
+*/
+
+function positionBackgroundPreviews(candidates,pov) {
+  if (!overlayLayer) return;
+
+  const width = globeContainer.clientWidth;
+  const height = globeContainer.clientHeight;
+
+  const dimensions = getCardDimensions("preview");
+
+  let count = 0;
+
+  for (const item of candidates) {
+    if (count >= LOCAL_PREVIEW_LIMIT) break;
+
+    const post = item.post;
+
+    if (prominentIds.has(post.id)) continue;
+
+    if (!isOnVisibleHemisphere(
+      post.lat,
+      post.lng,
+      pov
+    )) {
+      continue;
+    }
+
+    const screen = getScreenPosition(
+      post.lat,
+      post.lng,
+      0.012
+    );
+
+    if (!screen) continue;
+
+    if (
+      screen.x < -30 ||
+      screen.x > width + 30 ||
+      screen.y < -30 ||
+      screen.y > height + 30
+    ) {
+      continue;
+    }
+
+    const element = createDisplayElement(
+      post,
+      "preview"
+    );
+
+    element.style.width = `${dimensions.width}px`;
+    element.style.height = `${dimensions.height}px`;
+
+    setElementPosition(
+      element,
+      screen.x,
+      screen.y
+    );
+
+    overlayLayer.appendChild(element);
+    count++;
+  }
+}
+
+/* ============================================================
+   14. SHOWROOM STYLES
+============================================================ */
+
+function addShowroomStyles() {
+  if (document.getElementById("linkshop-showroom-styles")) {
+    return;
+  }
 
   const style = document.createElement("style");
-  style.id = "linkshop-control-styles";
+  style.id = "linkshop-showroom-styles";
 
   style.textContent = `
-    #globeViz {
-      overflow:hidden;
-      touch-action:none;
-      user-select:none;
-      -webkit-user-select:none;
-    }
-
-    .globe-business {
-      position:relative;
-      display:block;
-      overflow:visible;
-      pointer-events:none;
-      transform-origin:center;
-      color:white;
-      font-family:Arial,sans-serif;
-      backface-visibility:hidden;
-      contain:layout style;
-    }
-
-    .prominent-business {
-      width:${DISPLAY_WIDTH}px;
-      height:${DISPLAY_HEIGHT}px;
-      opacity:1;
-      z-index:10;
-      pointer-events:auto;
-      cursor:pointer;
-    }
-
-    .background-business {
-      width:30px;
-      height:21px;
-      opacity:.82;
-      pointer-events:none !important;
-      cursor:default;
-    }
-
-    .display-shell {
-      position:absolute;
-      left:50%;
-      top:50%;
-      width:${DISPLAY_WIDTH}px;
-      height:${DISPLAY_HEIGHT}px;
-      overflow:hidden;
-      transform:translate(-50%,-50%);
-      background:#071426;
-      color:white;
-      border:1px solid rgba(100,225,255,.95);
-      border-radius:8px;
-      box-shadow:
-        0 0 12px rgba(0,180,255,.5),
-        0 0 5px rgba(54,214,194,.2);
-      backface-visibility:hidden;
-      touch-action:manipulation;
-      cursor:pointer;
-      transition:
-        border-color .2s ease,
-        box-shadow .2s ease;
-    }
-
-    .prominent-business:hover .display-shell,
-    .prominent-business:focus-visible .display-shell {
-      border-color:#36d6c2;
-      box-shadow:
-        0 0 12px rgba(54,214,194,.9),
-        0 0 25px rgba(54,214,194,.45);
-    }
-
-    .background-business .display-shell {
-      width:30px;
-      height:21px;
-      border:1px solid rgba(120,205,255,.75);
-      border-radius:4px;
-      box-shadow:0 0 5px rgba(0,160,255,.3);
-      cursor:default;
-      pointer-events:none;
-    }
-
-    .globe-business img {
-      width:100%;
-      height:100%;
-      display:block;
-      object-fit:cover;
-      pointer-events:none;
-    }
-
-    .display-caption {
-      position:absolute;
-      left:0;
-      right:0;
-      bottom:0;
-      display:flex;
-      flex-direction:column;
-      gap:1px;
-      padding:12px 5px 4px;
-      background:linear-gradient(transparent,rgba(0,0,0,.92));
-      pointer-events:none;
-    }
-
-    .display-name {
-      font-size:8px;
-      line-height:1.2;
-      font-weight:700;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-
-    .display-location {
-      font-size:7px;
-      opacity:.85;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-
-    .background-business .display-caption {
-      padding:4px 2px 2px;
-    }
-
-    .background-business .display-name {
-      font-size:5px;
-    }
-
-    .background-business .display-location {
-      display:none;
-    }
-
-    .display-tag {
-      position:absolute;
-      top:3px;
-      left:3px;
-      padding:2px 4px;
-      border-radius:3px;
-      background:rgba(0,100,160,.94);
-      font-size:6px;
-      font-weight:800;
-      pointer-events:none;
-    }
-
-    .display-anchor {
-      position:absolute;
-      left:50%;
-      top:50%;
-      width:7px;
-      height:7px;
-      margin:-3.5px 0 0 -3.5px;
-      border-radius:50%;
-      background:#71e5ff;
-      border:1px solid white;
-      box-shadow:0 0 9px 3px rgba(50,210,255,.85);
-      z-index:2;
-      pointer-events:none;
-    }
-
-    .display-connector {
-      position:absolute;
-      left:50%;
-      top:50%;
-      height:1.5px;
-      width:0;
-      background:rgba(100,220,255,.9);
-      transform-origin:0 50%;
-      z-index:1;
-      box-shadow:0 0 5px rgba(50,210,255,.7);
-      pointer-events:none;
-    }
-
     #linkshop-showroom {
       position:fixed;
       inset:0;
@@ -802,6 +1236,7 @@ function addDisplayStyles() {
       border-radius:8px;
       padding:8px 10px;
       font-size:12px;
+      cursor:pointer;
     }
 
     .ls-showroom-body {
@@ -824,6 +1259,15 @@ function addDisplayStyles() {
       line-height:1.5;
     }
 
+    .ls-showroom-info p {
+      color:#b9c9dc;
+      margin:7px 0;
+    }
+
+    .ls-showroom-info h2 {
+      margin:8px 0;
+    }
+
     .ls-showroom-save {
       border:1px solid #54c9ff;
       background:#123d5b;
@@ -832,6 +1276,7 @@ function addDisplayStyles() {
       padding:10px 16px;
       margin:8px 0 18px;
       font-weight:700;
+      cursor:pointer;
     }
 
     .ls-showroom-save.saved {
@@ -853,185 +1298,13 @@ function addDisplayStyles() {
 }
 
 /* ============================================================
-   10. SEVEN NON-OVERLAPPING DISPLAY POSITIONS
-============================================================ */
-
-/*
-  The billboard's geographical anchor remains fixed.
-
-  The connector visually links the billboard to its actual
-  location. The billboard itself may move on screen to a
-  clear presentation position, but its post coordinates
-  are never changed.
-
-  Seven displays maximum means the layout can always search
-  for separate screen positions without changing geography.
-*/
-
-function rectanglesOverlap(a,b,gap) {
-  return !(
-    a.right + gap < b.left ||
-    a.left - gap > b.right ||
-    a.bottom + gap < b.top ||
-    a.top - gap > b.bottom
-  );
-}
-
-function getDisplayCandidates() {
-  const candidates = [[0,0]];
-
-  const rings = [
-    {radius:105,count:8},
-    {radius:190,count:12},
-    {radius:275,count:16},
-    {radius:360,count:20},
-    {radius:445,count:24}
-  ];
-
-  for (const ring of rings) {
-    for (let i = 0; i < ring.count; i++) {
-      const angle =
-        (Math.PI * 2 * i / ring.count) - Math.PI / 2;
-
-      candidates.push([
-        Math.cos(angle) * ring.radius,
-        Math.sin(angle) * ring.radius
-      ]);
-    }
-  }
-
-  return candidates;
-}
-
-function applyDisplayPosition(element,dx,dy) {
-  const shell = element.querySelector(".display-shell");
-  const connector = element.querySelector(".display-connector");
-
-  if (!shell) return;
-
-  shell.style.transform =
-    `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
-
-  if (connector) {
-    const length = Math.hypot(dx,dy);
-    const angle = Math.atan2(dy,dx) * 180 / Math.PI;
-
-    connector.style.width = `${length}px`;
-    connector.style.transform = `rotate(${angle}deg)`;
-  }
-}
-
-function layoutProminentDisplays() {
-  if (!globeInstance || !globeContainer) return;
-
-  const elements = Array.from(
-    globeContainer.querySelectorAll(
-      ".globe-business.prominent-business"
-    )
-  );
-
-  if (!elements.length) return;
-
-  const bounds = {
-    width:globeContainer.clientWidth,
-    height:globeContainer.clientHeight
-  };
-
-  const candidates = getDisplayCandidates();
-  const placed = [];
-
-  const items = elements.map(element => {
-    const post = postById.get(element.dataset.postId) ||
-      visiblePosts.find(item => item.id === element.dataset.postId);
-
-    if (!post) return null;
-
-    const screen = globeInstance.getScreenCoords(
-      post.lat,post.lng,0.018
-    );
-
-    if (!screen ||
-        !Number.isFinite(screen.x) ||
-        !Number.isFinite(screen.y)) {
-      return null;
-    }
-
-    return {element,post,x:screen.x,y:screen.y};
-  }).filter(Boolean);
-
-  /*
-    Place the closest posts first so the highest-priority
-    displays receive the best available screen positions.
-  */
-
-  const pov = globeInstance.pointOfView();
-
-  items.sort((a,b) => {
-    const da = distanceBetween(
-      pov.lat,pov.lng,a.post.lat,a.post.lng
-    );
-
-    const db = distanceBetween(
-      pov.lat,pov.lng,b.post.lat,b.post.lng
-    );
-
-    return da - db;
-  });
-
-  for (const item of items) {
-    let best = null;
-    let bestScore = Infinity;
-
-    for (const [dx,dy] of candidates) {
-      const rect = {
-        left:item.x + dx - DISPLAY_WIDTH / 2,
-        right:item.x + dx + DISPLAY_WIDTH / 2,
-        top:item.y + dy - DISPLAY_HEIGHT / 2,
-        bottom:item.y + dy + DISPLAY_HEIGHT / 2
-      };
-
-      let collision = false;
-
-      for (const other of placed) {
-        if (rectanglesOverlap(rect,other,DISPLAY_GAP)) {
-          collision = true;
-          break;
-        }
-      }
-
-      if (collision) continue;
-
-      const outside =
-        Math.max(0,-rect.left) +
-        Math.max(0,rect.right - bounds.width) +
-        Math.max(0,-rect.top) +
-        Math.max(0,rect.bottom - bounds.height);
-
-      const score =
-        Math.hypot(dx,dy) + outside * 5;
-
-      if (score < bestScore) {
-        bestScore = score;
-        best = {dx,dy,rect};
-      }
-    }
-
-    if (!best) continue;
-
-    applyDisplayPosition(
-      item.element,best.dx,best.dy
-    );
-
-    placed.push(best.rect);
-  }
-}
-
-/* ============================================================
-   11. FULL-SCREEN BUSINESS SHOWROOM
+   15. SHOWROOM CREATION
 ============================================================ */
 
 function createShowroom() {
-  let showroom = document.getElementById("linkshop-showroom");
+  let showroom = document.getElementById(
+    "linkshop-showroom"
+  );
 
   if (showroom) return showroom;
 
@@ -1072,16 +1345,30 @@ function createShowroom() {
   close.addEventListener("click",closeShowroom);
 
   minimize.addEventListener("click",() => {
-    const minimized = showroom.classList.toggle("minimized");
+    const minimized = showroom.classList.toggle(
+      "minimized"
+    );
 
-    minimize.textContent = minimized ? "Expand" : "Minimize";
+    minimize.textContent = minimized
+      ? "Expand"
+      : "Minimize";
   });
 
   return showroom;
 }
 
+/* ============================================================
+   16. OPEN A BUSINESS SHOWROOM
+============================================================ */
+
 function openPost(post) {
-  if (!post || !prominentIds.has(post.id)) return;
+  if (!post || !prominentIds.has(post.id)) {
+    return;
+  }
+
+  if (post.isContinentPlaceholder) {
+    return;
+  }
 
   activePost = post;
   isShowroomOpen = true;
@@ -1091,30 +1378,42 @@ function openPost(post) {
   showroom.classList.add("open");
   showroom.classList.remove("minimized");
 
-  showroom.querySelector("#ls-minimize").textContent = "Minimize";
-  showroom.querySelector("#ls-showroom-title").textContent = post.name;
+  showroom.querySelector(
+    "#ls-minimize"
+  ).textContent = "Minimize";
 
-  const body = showroom.querySelector("#ls-showroom-body");
+  showroom.querySelector(
+    "#ls-showroom-title"
+  ).textContent = post.name;
+
+  const body = showroom.querySelector(
+    "#ls-showroom-body"
+  );
+
   body.replaceChildren();
 
   const info = document.createElement("div");
   info.className = "ls-showroom-info";
 
   const type = document.createElement("p");
-  type.textContent = `${post.type} · ${post.category}`;
+  type.textContent =
+    `${post.type} · ${post.category}`;
 
   const heading = document.createElement("h2");
   heading.textContent = post.name;
 
   const location = document.createElement("p");
-  location.textContent = [post.city,post.country]
-    .filter(Boolean).join(", ");
+  location.textContent = [
+    post.city,
+    post.country
+  ].filter(Boolean).join(", ");
 
   const description = document.createElement("p");
   description.textContent = post.description;
 
   const account = document.createElement("p");
-  account.textContent = `Business profile: ${post.demoAccount}`;
+  account.textContent =
+    `Business profile: ${post.demoAccount}`;
 
   const saveButton = document.createElement("button");
   saveButton.type = "button";
@@ -1136,12 +1435,20 @@ function openPost(post) {
       saveButton.textContent = "Saved";
       saveButton.classList.add("saved");
     } catch(error) {
-      console.warn("Could not save this display.",error);
+      console.warn(
+        "Could not save this display.",
+        error
+      );
     }
   });
 
   info.append(
-    type,heading,location,description,account,saveButton
+    type,
+    heading,
+    location,
+    description,
+    account,
+    saveButton
   );
 
   const image = document.createElement("img");
@@ -1165,35 +1472,52 @@ function openPost(post) {
   body.append(info,image,extra);
 }
 
+/* ============================================================
+   17. CLOSE THE SHOWROOM
+============================================================ */
+
 function closeShowroom() {
-  const showroom = document.getElementById("linkshop-showroom");
+  const showroom = document.getElementById(
+    "linkshop-showroom"
+  );
 
   if (showroom) {
-    showroom.classList.remove("open","minimized");
+    showroom.classList.remove(
+      "open",
+      "minimized"
+    );
   }
 
   activePost = null;
   isShowroomOpen = false;
 
   lastSelection = "";
+
   updateDiscovery(true);
 }
 
 /* ============================================================
-   12. DISCOVERY UPDATE
+   18. WORLD AND LOCAL DISCOVERY
 ============================================================ */
 
 function updateDiscovery(force = false) {
-  if (!globeInstance || isShowroomOpen) return;
+  if (
+    !globeInstance ||
+    !overlayLayer ||
+    isShowroomOpen
+  ) {
+    return;
+  }
 
   const pov = globeInstance.pointOfView();
   const altitude = pov.altitude;
+
   const level = getDiscoveryLevel(altitude);
 
   /*
-    A small movement is enough to refresh the nearby ranking.
-    The positions are reassigned from the visitor's current
-    geographical view, not from a permanent business list.
+    Refresh only after meaningful camera movement.
+    This avoids rebuilding the presentation layer for
+    every tiny camera-control event.
   */
 
   const selectionKey = [
@@ -1204,57 +1528,66 @@ function updateDiscovery(force = false) {
   ].join(":");
 
   if (!force && selectionKey === lastSelection) {
-    requestAnimationFrame(layoutProminentDisplays);
+    scheduleDisplayLayout();
     return;
   }
 
   lastSelection = selectionKey;
 
+  clearOverlay();
+
   let prominent = [];
-  let backgrounds = [];
+  let candidates = [];
 
   if (level === "world") {
+    /*
+      WORLDWIDE:
+      Exactly seven continental featured positions.
+      Small posts are represented by lightweight globe
+      points at this distance, not thousands of HTML cards.
+    */
+
     prominent = selectWorldFeatured();
 
     prominentIds = new Set(
       prominent.map(post => post.id)
     );
 
-    backgrounds = allPosts
-      .filter(post => !prominentIds.has(post.id))
-      .slice(0,PREVIEW_LIMIT);
-
-    visiblePosts = [
-      ...prominent,
-      ...backgrounds
-    ];
+    positionWorldBillboards(prominent);
   } else {
-    const candidates = findNearbyPosts(pov,altitude);
+    /*
+      LOCAL:
+      Only nearby geographical posts qualify.
+      No distant posts are imported to fill empty spaces.
+    */
 
-    prominent = selectLocalProminentPosts(candidates);
+    candidates = findNearbyPosts(
+      pov,
+      altitude
+    );
+
+    prominent = selectLocalProminentPosts(
+      candidates
+    );
 
     prominentIds = new Set(
       prominent.map(post => post.id)
     );
 
-    backgrounds = selectLocalBackgroundPosts(
-      candidates,
-      prominentIds,
-      PREVIEW_LIMIT
-    );
+    positionLocalBillboards(prominent);
 
-    visiblePosts = [
-      ...prominent,
-      ...backgrounds
-    ];
+    /*
+      Background image previews appear only during closer
+      exploration and remain non-interactive.
+    */
+
+    if (altitude <= 1.75) {
+      positionBackgroundPreviews(
+        candidates,
+        pov
+      );
+    }
   }
-
-  globeInstance
-    .htmlElementsData(visiblePosts)
-    .htmlLat(post => post.lat)
-    .htmlLng(post => post.lng)
-    .htmlAltitude(() => 0.018)
-    .htmlElement(createPostElement);
 
   if (viewLabel) {
     const labels = {
@@ -1268,28 +1601,59 @@ function updateDiscovery(force = false) {
     viewLabel.textContent = labels[level];
   }
 
+  console.log(
+    "LinkShop discovery:",
+    level,
+    "| Featured displays:",
+    prominent.length,
+    "| Background previews:",
+    overlayLayer.querySelectorAll(
+      ".background-preview"
+    ).length
+  );
+}
+
+/* ============================================================
+   19. RESPONSIVE DISPLAY REFRESH
+============================================================ */
+
+function scheduleDisplayLayout() {
   if (layoutFrame) {
     cancelAnimationFrame(layoutFrame);
   }
 
   layoutFrame = requestAnimationFrame(() => {
-    layoutProminentDisplays();
     layoutFrame = null;
+
+    if (!globeInstance || isShowroomOpen) {
+      return;
+    }
+
+    /*
+      Recalculate the screen positions and connectors
+      without rebuilding the entire discovery selection.
+    */
+
+    const pov = globeInstance.pointOfView();
+
+    const level = getDiscoveryLevel(
+      pov.altitude
+    );
+
+    if (level === "world") {
+      const worldPosts = selectWorldFeatured();
+
+      clearOverlay();
+      prominentIds = new Set(
+        worldPosts.map(post => post.id)
+      );
+
+      positionWorldBillboards(worldPosts);
+    } else {
+      updateDiscovery(true);
+    }
   });
-
-  console.log(
-    "LinkShop discovery:",
-    level,
-    "| Prominent positions occupied:",
-    prominent.length,
-    "| Small previews:",
-    backgrounds.length
-  );
 }
-
-/* ============================================================
-   13. GENTLE DISCOVERY REFRESH
-============================================================ */
 
 function scheduleDiscoveryUpdate() {
   if (isShowroomOpen) return;
@@ -1298,35 +1662,41 @@ function scheduleDiscoveryUpdate() {
 
   refreshTimer = setTimeout(() => {
     updateDiscovery(false);
-  },100);
+  },140);
 }
 
 /* ============================================================
-   14. CITY POPULATION LIGHTS
+   20. POPULATION LIGHTS
 ============================================================ */
 
-const populationLights = cities.map((city,index) => ({
-  id:`POP-${index}`,
-  city:city[0],
-  country:city[1],
-  lat:city[2],
-  lng:city[3],
-  activity:index % 4 === 0 ? 1.5 : 1
-}));
+const populationLights = cities.map(
+  (city,index) => ({
+    id:`POP-${index}`,
+    city:city[0],
+    country:city[1],
+    lat:city[2],
+    lng:city[3],
+    activity:index % 4 === 0 ? 1.5 : 1
+  })
+);
 
 /* ============================================================
-   15. GLOBE INITIALIZATION
+   21. INITIALIZE THE GLOBE
 ============================================================ */
 
 function createGlobe() {
-  if (!globeContainer || typeof Globe !== "function") {
-    console.error("Globe library or globe container is missing.");
+  if (
+    !globeContainer ||
+    typeof Globe !== "function"
+  ) {
+    console.error(
+      "Globe library or globe container is missing."
+    );
     return;
   }
 
-  addDisplayStyles();
-
-  const loading = globeContainer.querySelector(".globe-loading");
+  addShowroomStyles();
+  createOverlayLayer();
 
   globeInstance = Globe()(globeContainer)
     .globeImageUrl(
@@ -1340,6 +1710,11 @@ function createGlobe() {
     .atmosphereColor("#38bdf8")
     .atmosphereAltitude(0.18)
 
+    /*
+      The 2,000 posts are lightweight merged geographical
+      points, not 2,000 permanent HTML image elements.
+    */
+
     .pointsData(allPosts)
     .pointLat(post => post.lat)
     .pointLng(post => post.lng)
@@ -1348,33 +1723,56 @@ function createGlobe() {
     .pointColor(() => "#5ce5ff")
     .pointsMerge(true)
 
+    /*
+      City population rings.
+    */
+
     .ringsData(populationLights)
     .ringLat(city => city.lat)
     .ringLng(city => city.lng)
-    .ringColor(() => t => `rgba(55,215,255,${1 - t})`)
-    .ringMaxRadius(city => city.activity * 2.5)
+    .ringColor(() => t =>
+      `rgba(55,215,255,${1 - t})`
+    )
+    .ringMaxRadius(city =>
+      city.activity * 2.5
+    )
     .ringPropagationSpeed(() => 0.65)
     .ringRepeatPeriod(() => 1700)
 
-    .labelsData(cities.map(city => ({
-      city:city[0],
-      lat:city[2],
-      lng:city[3]
-    })))
+    /*
+      City names remain geographical.
+    */
+
+    .labelsData(
+      cities.map(city => ({
+        city:city[0],
+        lat:city[2],
+        lng:city[3]
+      }))
+    )
     .labelLat(city => city.lat)
     .labelLng(city => city.lng)
     .labelText(city => city.city)
     .labelSize(0.42)
     .labelDotRadius(0.1)
     .labelColor(() => "rgba(190,235,255,.9)")
-    .labelResolution(2)
+    .labelResolution(2);
 
-    .htmlTransitionDuration(350);
+  const loading = globeContainer.querySelector(
+    ".globe-loading"
+  );
 
-  if (loading) loading.remove();
+  if (loading) {
+    loading.remove();
+  }
+
+  /*
+    A higher opening altitude gives the Earth more breathing
+    room for the seven worldwide floating displays.
+  */
 
   globeInstance.pointOfView(
-    {lat:18,lng:10,altitude:2.65},
+    INITIAL_VIEW,
     0
   );
 
@@ -1382,19 +1780,28 @@ function createGlobe() {
 
   controls.enableDamping = true;
   controls.dampingFactor = 0.025;
+
   controls.rotateSpeed = 0.075;
   controls.zoomSpeed = 0.075;
 
   controls.enablePan = false;
+
   controls.minDistance = 101;
-  controls.maxDistance = 500;
+  controls.maxDistance = 550;
+
+  /*
+    No automatic globe spinning is enabled.
+    The visitor controls the globe directly.
+  */
 
   controls.addEventListener(
     "change",
     scheduleDiscoveryUpdate
   );
 
-  globeInstance.onZoom(scheduleDiscoveryUpdate);
+  globeInstance.onZoom(
+    scheduleDiscoveryUpdate
+  );
 
   updateDiscovery(true);
 
@@ -1405,68 +1812,104 @@ function createGlobe() {
       .width(globeContainer.clientWidth)
       .height(globeContainer.clientHeight);
 
-    requestAnimationFrame(layoutProminentDisplays);
+    scheduleDisplayLayout();
   });
 }
 
 /* ============================================================
-   16. CONTROLLED ZOOM BUTTONS
+   22. CONTROLLED ZOOM
 ============================================================ */
 
 function changeZoom(multiplier) {
-  if (!globeInstance || isShowroomOpen) return;
+  if (
+    !globeInstance ||
+    isShowroomOpen
+  ) {
+    return;
+  }
 
   const pov = globeInstance.pointOfView();
 
   const nextAltitude = Math.max(
     0.08,
-    Math.min(3.5,pov.altitude * multiplier)
+    Math.min(
+      5.5,
+      pov.altitude * multiplier
+    )
   );
-
-  globeInstance.pointOfView({
-    lat:pov.lat,
-    lng:pov.lng,
-    altitude:nextAltitude
-  },700);
-}
-
-zoomInButton?.addEventListener("click",() => {
-  changeZoom(0.96);
-});
-
-zoomOutButton?.addEventListener("click",() => {
-  changeZoom(1.04);
-});
-
-resetButton?.addEventListener("click",() => {
-  if (!globeInstance) return;
-
-  closeShowroom();
 
   globeInstance.pointOfView(
-    {lat:18,lng:10,altitude:2.65},
-    1000
+    {
+      lat:pov.lat,
+      lng:pov.lng,
+      altitude:nextAltitude
+    },
+    650
   );
+}
 
-  setTimeout(() => {
-    lastSelection = "";
-    updateDiscovery(true);
-  },1050);
-});
+zoomInButton?.addEventListener(
+  "click",
+  () => changeZoom(0.82)
+);
 
-closeDetailButton?.addEventListener("click",() => {
-  if (detailPanel) detailPanel.hidden = true;
-});
+zoomOutButton?.addEventListener(
+  "click",
+  () => changeZoom(1.22)
+);
 
 /* ============================================================
-   17. START
+   23. RESET THE GLOBE
 ============================================================ */
+
+resetButton?.addEventListener(
+  "click",
+  () => {
+    if (!globeInstance) return;
+
+    if (isShowroomOpen) {
+      closeShowroom();
+    }
+
+    globeInstance.pointOfView(
+      INITIAL_VIEW,
+      850
+    );
+
+    setTimeout(() => {
+      lastSelection = "";
+      updateDiscovery(true);
+    },900);
+  }
+);
+
+/* ============================================================
+   24. EXISTING DETAIL PANEL CONTROL
+============================================================ */
+
+closeDetailButton?.addEventListener(
+  "click",
+  () => {
+    if (detailPanel) {
+      detailPanel.hidden = true;
+    }
+  }
+);
+
+/* ============================================================
+   25. START
+============================================================ */
+
+function startLinkShop() {
+  createGlobe();
+}
 
 if (document.readyState === "loading") {
   document.addEventListener(
     "DOMContentLoaded",
-    createGlobe
+    startLinkShop,
+    {once:true}
   );
 } else {
-  createGlobe();
+  startLinkShop();
 }
