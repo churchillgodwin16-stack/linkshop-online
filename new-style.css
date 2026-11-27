@@ -18,7 +18,7 @@ body {
 
 .header {
   min-height: 75px;
-  padding: 16px 6%;
+  padding: 16px 5%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -27,11 +27,11 @@ body {
   border-bottom: 1px solid #263d57;
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
 }
 
 .logo {
-  color: #ffffff;
+  color: white;
   font-size: 21px;
   font-weight: bold;
   text-decoration: none;
@@ -45,14 +45,14 @@ body {
 .navigation {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 18px;
 }
 
 .navigation a,
 .search-link {
   color: #dce8f5;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .navigation a:hover,
@@ -70,17 +70,17 @@ body {
 }
 
 .hero {
-  padding: 100px 20px;
+  padding: 85px 20px;
   text-align: center;
   background: linear-gradient(145deg, #102d4d, #071426);
 }
 
 .eyebrow {
   color: #36c9a0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
   letter-spacing: 2px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .hero h1 {
@@ -91,7 +91,7 @@ body {
 
 .hero > p:not(.eyebrow) {
   max-width: 600px;
-  margin: 0 auto 28px;
+  margin: 0 auto 25px;
   color: #c0cede;
 }
 
@@ -107,52 +107,224 @@ body {
   cursor: pointer;
 }
 
-.globe-section,
-.content-section {
-  padding: 65px 7%;
+/* WORLD DISCOVERY */
+
+.world-section {
+  padding: 65px 3%;
+  overflow: hidden;
+}
+
+.world-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.world-heading h2 {
+  font-size: clamp(25px, 4vw, 38px);
+  margin-bottom: 10px;
+}
+
+.world-heading > p:last-child {
+  color: #aebfd0;
+}
+
+.world-layout {
+  max-width: 1500px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(300px, 2.2fr) minmax(170px, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.business-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.business-card {
+  background: #10243b;
+  border: 1px solid #29445f;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.25s, border-color 0.25s;
+}
+
+.business-card:hover {
+  transform: translateY(-5px);
+  border-color: #36c9a0;
+}
+
+.business-card img {
+  display: block;
+  width: 100%;
+  height: 125px;
+  object-fit: cover;
+}
+
+.business-card-info {
+  padding: 12px;
+}
+
+.business-type {
+  display: block;
+  color: #36c9a0;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+
+.business-card-info h3 {
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+
+.business-card-info p {
+  font-size: 12px;
+  color: #c0cede;
+}
+
+.business-card-info small {
+  display: block;
+  font-size: 10px;
+  color: #8fa8bf;
+  margin-top: 6px;
+}
+
+/* CENTRAL GLOBE */
+
+.globe-area {
+  min-width: 0;
+  position: relative;
+  background: radial-gradient(ellipse at center, #102d4b 0%, #091b30 60%, #071426 100%);
+  border: 1px solid #23425e;
+  border-radius: 18px;
+  padding: 15px 8px;
+  overflow: hidden;
+}
+
+.globe-top-label {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  color: #9ebbd1;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.live-indicator {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #36c9a0;
+  border-radius: 50%;
+  margin-right: 6px;
+  box-shadow: 0 0 10px #36c9a0;
+}
+
+#globeViz {
+  width: 100%;
+  height: 450px;
+  position: relative;
+}
+
+#globeViz canvas {
+  display: block;
+  max-width: 100%;
+}
+
+.globe-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: #a9bfd2;
   text-align: center;
 }
 
-.globe-section h2,
+.globe-loading span {
+  font-size: 65px;
+}
+
+.globe-loading p {
+  font-size: 13px;
+}
+
+.globe-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: -4px;
+  position: relative;
+  z-index: 3;
+}
+
+.globe-controls button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #153650;
+  border: 1px solid #39718e;
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.globe-controls button:hover {
+  background: #21b88f;
+  color: #071426;
+}
+
+.globe-instruction {
+  text-align: center;
+  color: #8fa8bf;
+  font-size: 10px;
+  margin-top: 10px;
+}
+
+.selected-business {
+  max-width: 650px;
+  margin: 25px auto 0;
+  padding: 17px 20px;
+  border: 1px solid #29445f;
+  border-radius: 10px;
+  background: #0c2038;
+  text-align: center;
+}
+
+.selected-business span {
+  color: #36c9a0;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.selected-business p {
+  margin-top: 5px;
+  color: #c0cede;
+  font-size: 13px;
+}
+
+/* OTHER SECTIONS */
+
+.content-section {
+  padding: 65px 7%;
+  text-align: center;
+  border-top: 1px solid #20364e;
+}
+
 .content-section h2 {
   font-size: 30px;
   margin-bottom: 15px;
 }
 
-.globe-placeholder {
-  max-width: 650px;
-  min-height: 280px;
-  margin: 30px auto 0;
-  border: 1px solid #294969;
-  border-radius: 18px;
-  background: radial-gradient(circle, #164b69, #0b2038 70%);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-}
-
-.globe-placeholder span {
-  font-size: 85px;
-}
-
-.globe-placeholder small {
-  color: #a9bfd2;
-}
-
-.content-section {
-  border-top: 1px solid #20364e;
-}
-
 .content-section > p:not(.eyebrow) {
   color: #b8c9d9;
-}
-
-.section-link {
-  margin-top: 20px;
-  color: #36c9a0;
-  font-weight: bold;
 }
 
 .content-section input {
@@ -173,7 +345,24 @@ footer {
   color: #c0cede;
 }
 
-@media (max-width: 750px) {
+/* TABLETS AND MOBILE */
+
+@media (max-width: 900px) {
+  .world-layout {
+    grid-template-columns: minmax(135px, 1fr) minmax(260px, 2fr) minmax(135px, 1fr);
+    gap: 10px;
+  }
+
+  .business-card img {
+    height: 100px;
+  }
+
+  #globeViz {
+    height: 360px;
+  }
+}
+
+@media (max-width: 650px) {
   .header {
     flex-wrap: wrap;
   }
@@ -201,6 +390,50 @@ footer {
   }
 
   .hero {
-    padding: 75px 20px;
+    padding: 65px 20px;
+  }
+
+  .world-section {
+    padding: 45px 12px;
+  }
+
+  .world-layout {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .globe-area {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  #globeViz {
+    height: 330px;
+  }
+
+  .business-column {
+    gap: 10px;
+  }
+
+  .business-card img {
+    height: 95px;
+  }
+
+  .business-card-info {
+    padding: 9px;
+  }
+
+  .business-card-info h3 {
+    font-size: 12px;
+  }
+
+  .business-card-info p,
+  .business-card-info small {
+    font-size: 10px;
+  }
+
+  .content-section {
+    padding: 50px 20px;
   }
 }
+

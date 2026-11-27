@@ -4,252 +4,214 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071426">
 
-  <title>LinkShop Online | Worldwide Business Plaza</title>
+  <title>Explore | LinkShop Online</title>
 
   <link rel="stylesheet" href="new-style.css">
 </head>
 
 <body>
 
-  <!-- MAIN HEADER -->
   <header class="header">
-
-    <a href="#home" class="logo">
-      LinkShop<span>Online</span>
-    </a>
+    <a href="#home" class="logo">LinkShop<span>Online</span></a>
 
     <button
       class="menu-toggle"
       id="menuToggle"
       aria-label="Open navigation"
       aria-expanded="false"
-    >
-      ☰
-    </button>
+    >☰</button>
 
     <nav class="navigation" id="navigation">
-
       <a href="#explore">Explore</a>
-
       <a href="#shops">Shops</a>
-
       <a href="#offices">Offices</a>
-
       <a href="#nearby">Nearby Businesses</a>
-
       <a href="#messages">Messages</a>
-
       <a href="#my-plaza">My Plaza</a>
-
     </nav>
 
-    <a href="#search" class="search-link">
-      Search
-    </a>
-
+    <a href="#search" class="search-link">Search</a>
   </header>
 
-
-  <!-- MAIN WEBSITE CONTENT -->
   <main id="home">
 
-
-    <!-- WELCOME SECTION -->
     <section class="hero">
-
-      <p class="eyebrow">
-        THE WORLDWIDE BUSINESS PLAZA
-      </p>
-
-      <h1>
-        Discover the Business World.
-      </h1>
-
+      <p class="eyebrow">THE WORLDWIDE BUSINESS PLAZA</p>
+      <h1>Discover the Business World.</h1>
       <p>
         Explore businesses, products, and professional
         services from around the world.
       </p>
-
-      <a href="#explore" class="primary-button">
-        Explore the World
-      </a>
-
+      <a href="#explore" class="primary-button">Explore the World</a>
     </section>
 
+    <!-- EXPLORE WORLD -->
+    <section class="world-section" id="explore">
 
-    <!-- EXPLORE THE WORLD -->
-    <section class="globe-section" id="explore">
+      <div class="world-heading">
+        <p class="eyebrow">GLOBAL DISCOVERY</p>
+        <h2>Explore the Business World</h2>
+        <p>Discover businesses and opportunities across the globe.</p>
+      </div>
 
-      <p class="eyebrow">
-        GLOBAL DISCOVERY
-      </p>
+      <div class="world-layout">
 
-      <h2>
-        Explore Businesses Across the Globe
-      </h2>
+        <!-- FEATURED BUSINESS LEFT -->
+        <aside class="business-column">
 
-      <div class="globe-placeholder">
+          <article class="business-card">
+            <img
+              src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700"
+              alt="Clothing and fashion shop"
+            >
+            <div class="business-card-info">
+              <span class="business-type">FEATURED SHOP</span>
+              <h3>Fashion House</h3>
+              <p>Fashion and clothing</p>
+              <small>London, United Kingdom</small>
+            </div>
+          </article>
 
-        <span>🌍</span>
+          <article class="business-card">
+            <img
+              src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=700"
+              alt="Modern professional office"
+            >
+            <div class="business-card-info">
+              <span class="business-type">FEATURED OFFICE</span>
+              <h3>Creative Workspace</h3>
+              <p>Professional services</p>
+              <small>New York, USA</small>
+            </div>
+          </article>
 
-        <p>
-          Our Interactive World Globe
-        </p>
+        </aside>
 
-        <small>
-          Global business discovery starts here
-        </small>
+        <!-- CENTRAL GLOBE -->
+        <div class="globe-area">
 
+          <div class="globe-top-label">
+            <span class="live-indicator"></span>
+            WORLD BUSINESS DISCOVERY
+          </div>
+
+          <div id="globeViz">
+            <div class="globe-loading">
+              <span>🌍</span>
+              <p>Preparing your world...</p>
+            </div>
+          </div>
+
+          <div class="globe-controls">
+            <button id="zoomIn" aria-label="Zoom in">+</button>
+            <button id="zoomOut" aria-label="Zoom out">−</button>
+            <button id="resetGlobe" aria-label="Reset globe">↺</button>
+          </div>
+
+          <p class="globe-instruction">
+            Drag to rotate · Use controls to zoom
+          </p>
+
+        </div>
+
+        <!-- FEATURED BUSINESS RIGHT -->
+        <aside class="business-column">
+
+          <article class="business-card">
+            <img
+              src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700"
+              alt="Interior design project"
+            >
+            <div class="business-card-info">
+              <span class="business-type">FEATURED OFFICE</span>
+              <h3>Interior Studio</h3>
+              <p>Interior design and decoration</p>
+              <small>Dubai, UAE</small>
+            </div>
+          </article>
+
+          <article class="business-card">
+            <img
+              src="https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?w=700"
+              alt="Retail products in a shop"
+            >
+            <div class="business-card-info">
+              <span class="business-type">FEATURED SHOP</span>
+              <h3>Modern Collections</h3>
+              <p>Products and accessories</p>
+              <small>Lagos, Nigeria</small>
+            </div>
+          </article>
+
+        </aside>
+
+      </div>
+
+      <div class="selected-business" id="selectedBusiness">
+        <span>GLOBE DISCOVERY</span>
+        <p>Select a glowing location marker to explore a sample business.</p>
       </div>
 
     </section>
 
-
-    <!-- SHOPS SECTION -->
+    <!-- OTHER DISCOVERY AREAS -->
     <section class="content-section" id="shops">
-
-      <p class="eyebrow">
-        SHOP
-      </p>
-
-      <h2>
-        Explore Shops
-      </h2>
-
-      <p>
-        Discover businesses and the products they sell.
-      </p>
-
-      <div class="section-link">
-        Explore the Shop World →
-      </div>
-
+      <p class="eyebrow">SHOP</p>
+      <h2>Explore Shops</h2>
+      <p>Discover businesses and the products they sell.</p>
     </section>
 
-
-    <!-- OFFICES SECTION -->
     <section class="content-section" id="offices">
-
-      <p class="eyebrow">
-        OFFICE
-      </p>
-
-      <h2>
-        Explore Offices
-      </h2>
-
-      <p>
-        Discover professional services, projects and portfolios.
-      </p>
-
-      <div class="section-link">
-        Explore Professional Businesses →
-      </div>
-
+      <p class="eyebrow">OFFICE</p>
+      <h2>Explore Offices</h2>
+      <p>Discover professional services, projects and portfolios.</p>
     </section>
 
-
-    <!-- NEARBY BUSINESSES -->
     <section class="content-section" id="nearby">
-
-      <p class="eyebrow">
-        LOCAL DISCOVERY
-      </p>
-
-      <h2>
-        Nearby Businesses
-      </h2>
-
-      <p>
-        Discover businesses around your location.
-      </p>
-
+      <p class="eyebrow">LOCAL DISCOVERY</p>
+      <h2>Nearby Businesses</h2>
+      <p>Discover businesses around your location.</p>
     </section>
 
-
-    <!-- MESSAGES SECTION -->
     <section class="content-section" id="messages">
-
-      <p class="eyebrow">
-        COMMUNICATION
-      </p>
-
-      <h2>
-        Messages
-      </h2>
-
-      <p>
-        Connect and communicate with businesses.
-      </p>
-
+      <p class="eyebrow">COMMUNICATION</p>
+      <h2>Messages</h2>
+      <p>Connect and communicate with businesses.</p>
     </section>
 
-
-    <!-- MY PLAZA SECTION -->
     <section class="content-section" id="my-plaza">
-
-      <p class="eyebrow">
-        YOUR BUSINESS
-      </p>
-
-      <h2>
-        My Plaza
-      </h2>
-
-      <p>
-        Manage your business space on LinkShop Online.
-      </p>
-
+      <p class="eyebrow">YOUR BUSINESS</p>
+      <h2>My Plaza</h2>
+      <p>Manage your business space on LinkShop Online.</p>
     </section>
 
-
-    <!-- SEARCH SECTION -->
     <section class="content-section" id="search">
-
-      <p class="eyebrow">
-        GLOBAL SEARCH
-      </p>
-
-      <h2>
-        Find a Business
-      </h2>
-
+      <p class="eyebrow">GLOBAL SEARCH</p>
+      <h2>Find a Business</h2>
       <input
         type="search"
         placeholder="Search businesses, products or services"
         aria-label="Search businesses, products or services"
       >
-
-      <button class="primary-button">
-        Search
-      </button>
-
+      <button class="primary-button">Search</button>
     </section>
 
   </main>
 
-
-  <!-- FOOTER -->
   <footer>
-
-    <p>
-      LinkShop Online
-    </p>
-
-    <small>
-      One Worldwide Business Plaza.
-    </small>
-
-    <p>
-      © 2026 LinkShop Online
-    </p>
-
+    <p>LinkShop Online</p>
+    <small>One Worldwide Business Plaza.</small>
+    <p>© 2026 LinkShop Online</p>
   </footer>
 
+  <!-- 3D GLOBE LIBRARY -->
+  <script src="https://unpkg.com/globe.gl"></script>
 
-  <!-- JAVASCRIPT -->
+  <!-- OUR WEBSITE JAVASCRIPT -->
   <script src="script.js"></script>
 
 </body>
 </html>
+
