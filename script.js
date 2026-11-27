@@ -3,6 +3,7 @@
 
 /* ============================================================
    LINKSHOP ONLINE — GEOGRAPHICAL DISCOVERY ENGINE
+   Stable geographical discovery and controlled globe rotation
 ============================================================ */
 
 /* 1. PAGE ELEMENTS AND GLOBAL STATE */
@@ -28,7 +29,15 @@ let isShowroomOpen = false;
 
 let refreshTimer = null;
 let layoutFrame = null;
+let previewFrame = null;
 let lastSelection = "";
+
+let rotationLocked = false;
+let isUserInteracting = false;
+let interactionTimer = null;
+let zoomTimer = null;
+let programmaticZoomTimer = null;
+let resetInProgress = false;
 
 const WORLD_FEATURED_LIMIT = 7;
 const LOCAL_DISPLAY_LIMIT = 7;
@@ -293,8 +302,6 @@ function getDiscoveryLevel(altitude) {
   return "neighbourhood";
 }
 
-/* A larger minimum radius helps retain nearby results when zoomed in. */
-
 function getDiscoveryRadius(altitude) {
   return Math.max(1.5,Math.min(45,altitude * 5.5));
 }
@@ -468,6 +475,10 @@ function createDisplayElement(post,kind) {
   element.dataset.postId = post.id;
   element.dataset.kind = kind;
 
+  /* Store the real geographical coordinates for stable repositioning. */
+  element.dataset.lat = String(post.lat);
+  element.dataset.lng = String(post.lng);
+
   if (kind === "world" || kind === "local") {
     element.classList.add("prominent-business");
     element.classList.add(
@@ -595,10 +606,7 @@ function setElementPosition(element,x,y) {
   element.style.top = `${y}px`;
 }
 
-/*
-  Seven fixed positions arranged around an ellipse surrounding
-  the Earth. The positions are responsive to the screen size.
-*/
+/* Keep the existing seven-slot worldwide layout. */
 
 function getWorldSlots(width,height) {
   const mobile = width <= 650;
@@ -854,7 +862,6 @@ function positionBackgroundPreviews(candidates,pov) {
     const post = item.post;
 
     if (prominentIds.has(post.id)) continue;
-
     if (!isOnVisibleHemisphere(post.lat,post.lng,pov)) continue;
 
     const screen = getScreenPosition(post.lat,post.lng,0.012);
@@ -867,8 +874,6 @@ function positionBackgroundPreviews(candidates,pov) {
       screen.y > height + 30
     ) continue;
 
-    /* Never place a small preview over a featured billboard. */
-
     if (
       overlapsProminentBillboard(
         screen.x,
@@ -877,8 +882,6 @@ function positionBackgroundPreviews(candidates,pov) {
         dimensions.height
       )
     ) continue;
-
-    /* Keep previews from piling up on the same screen position. */
 
     const tooClose = previewPositions.some(position =>
       Math.hypot(
@@ -902,7 +905,67 @@ function positionBackgroundPreviews(candidates,pov) {
   }
 }
 
-/* 15. BACKGROUND CANDIDATES FOR WORLD VIEW */
+/*
+  Reposition existing previews without deleting their image elements.
+  Their coordinates remain attached to their original geographical posts.
+*/
+
+function refreshBackgroundPreviewPositions() {
+  if (!globeInstance || !overlayLayer || isShowroomOpen) return;
+  if (previewFrame) return;
+
+  previewFrame = requestAnimationFrame(() => {
+    previewFrame = null;
+
+    if (!globeInstance || !overlayLayer || isShowroomOpen) return;
+
+    const pov = globeInstance.pointOfView();
+    const width = globeContainer.clientWidth;
+    const height = globeContainer.clientHeight;
+
+    const previews = overlayLayer.querySelectorAll(
+      ".background-preview"
+    );
+
+    previews.forEach(element => {
+      const lat = Number(element.dataset.lat);
+      const lng = Number(element.dataset.lng);
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        element.style.visibility = "hidden";
+        return;
+      }
+
+      if (!isOnVisibleHemisphere(lat,lng,pov)) {
+        element.style.visibility = "hidden";
+        return;
+      }
+
+      const screen = getScreenPosition(lat,lng,0.012);
+
+      if (!screen) {
+        element.style.visibility = "hidden";
+        return;
+      }
+
+      const visible =
+        screen.x >= -30 &&
+        screen.x <= width + 30 &&
+        screen.y >= -30 &&
+        screen.y <= height + 30;
+
+      if (!visible) {
+        element.style.visibility = "hidden";
+        return;
+      }
+
+      setElementPosition(element,screen.x,screen.y);
+      element.style.visibility = "visible";
+    });
+  });
+}
+
+/* 15. BACKGROUND CANDIDATES FOR WORLD AND LOCAL VIEWS */
 
 function getWorldBackgroundCandidates(pov) {
   return allPosts
@@ -1107,6 +1170,10 @@ function openPost(post) {
   activePost = post;
   isShowroomOpen = true;
 
+  if (globeInstance) {
+    globeInstance.controls().autoRotate = false;
+  }
+
   const showroom = createShowroom();
 
   showroom.classList.add("open");
@@ -1196,6 +1263,14 @@ function closeShowroom() {
   lastSelection = "";
 
   updateDiscovery(true);
+
+  if (
+    globeInstance &&
+    !rotationLocked &&
+    globeInstance.pointOfView().altitude > WORLD_ALTITUDE
+  ) {
+    globeInstance.controls().autoRotate = true;
+  }
 }
 
 /* 20. WORLD AND LOCAL DISCOVERY */
@@ -1215,7 +1290,6 @@ function updateDiscovery(force = false) {
   ].join(":");
 
   if (!force && selectionKey === lastSelection) {
-    scheduleDisplayLayout();
     return;
   }
 
@@ -1223,7 +1297,6 @@ function updateDiscovery(force = false) {
   clearOverlay();
 
   let prominent = [];
-  let candidates = [];
 
   if (level === "world") {
     prominent = selectWorldFeatured();
@@ -1231,21 +1304,23 @@ function updateDiscovery(force = false) {
 
     positionWorldBillboards(prominent);
 
-    /* Small geographical posts also appear in worldwide view. */
-
     const worldCandidates = getWorldBackgroundCandidates(pov);
     positionBackgroundPreviews(worldCandidates,pov);
 
   } else {
-    candidates = findNearbyPosts(pov,altitude);
+    const candidates = findNearbyPosts(pov,altitude);
     prominent = selectLocalProminentPosts(candidates);
 
     prominentIds = new Set(prominent.map(post => post.id));
     positionLocalBillboards(prominent);
 
-    /* Local previews remain visible as the user zooms closer. */
+    /*
+      Local small previews come from the whole visible hemisphere,
+      not only from the immediate local search results.
+    */
 
-    positionBackgroundPreviews(candidates,pov);
+    const backgroundCandidates = getWorldBackgroundCandidates(pov);
+    positionBackgroundPreviews(backgroundCandidates,pov);
   }
 
   if (viewLabel) {
@@ -1280,37 +1355,101 @@ function scheduleDisplayLayout() {
 
     if (!globeInstance || !overlayLayer || isShowroomOpen) return;
 
-    const pov = globeInstance.pointOfView();
-    const level = getDiscoveryLevel(pov.altitude);
+    /*
+      A resize is a genuine layout change, so rebuild once.
+      Normal globe movement never calls this function.
+    */
 
-    if (level === "world") {
-      const worldPosts = selectWorldFeatured();
-
-      clearOverlay();
-      prominentIds = new Set(worldPosts.map(post => post.id));
-
-      positionWorldBillboards(worldPosts);
-
-      const worldCandidates = getWorldBackgroundCandidates(pov);
-      positionBackgroundPreviews(worldCandidates,pov);
-
-    } else {
-      updateDiscovery(true);
-    }
+    lastSelection = "";
+    updateDiscovery(true);
   });
 }
 
-function scheduleDiscoveryUpdate() {
-  if (isShowroomOpen) return;
+/* 22. GLOBE MOVEMENT AND ROTATION CONTROL */
 
-  clearTimeout(refreshTimer);
+function pauseAutomaticRotation() {
+  if (!globeInstance) return;
 
-  refreshTimer = setTimeout(() => {
-    updateDiscovery(false);
-  },140);
+  const controls = globeInstance.controls();
+  controls.autoRotate = false;
+
+  clearTimeout(interactionTimer);
+  clearTimeout(zoomTimer);
+  clearTimeout(programmaticZoomTimer);
 }
 
-/* 22. POPULATION LIGHTS */
+function finishGlobeInteraction() {
+  if (!globeInstance || isShowroomOpen || resetInProgress) return;
+
+  clearTimeout(interactionTimer);
+
+  interactionTimer = setTimeout(() => {
+    if (!globeInstance || isShowroomOpen || resetInProgress) return;
+
+    isUserInteracting = false;
+
+    const pov = globeInstance.pointOfView();
+    const controls = globeInstance.controls();
+
+    /*
+      Crossing the worldwide threshold permanently locks
+      automatic rotation for this exploration session.
+    */
+
+    if (pov.altitude <= WORLD_ALTITUDE) {
+      rotationLocked = true;
+      controls.autoRotate = false;
+    } else if (!rotationLocked) {
+      controls.autoRotate = true;
+    }
+
+    lastSelection = "";
+    updateDiscovery(true);
+  },650);
+}
+
+function handleGlobeInteractionStart() {
+  if (!globeInstance || resetInProgress) return;
+
+  isUserInteracting = true;
+  pauseAutomaticRotation();
+}
+
+function handleGlobeInteractionEnd() {
+  if (!globeInstance || resetInProgress) return;
+
+  finishGlobeInteraction();
+}
+
+function handleZoomActivity() {
+  if (!globeInstance || isShowroomOpen || resetInProgress) return;
+
+  isUserInteracting = true;
+  pauseAutomaticRotation();
+
+  clearTimeout(zoomTimer);
+
+  zoomTimer = setTimeout(() => {
+    if (!globeInstance || isShowroomOpen || resetInProgress) return;
+
+    isUserInteracting = false;
+
+    const pov = globeInstance.pointOfView();
+    const controls = globeInstance.controls();
+
+    if (pov.altitude <= WORLD_ALTITUDE) {
+      rotationLocked = true;
+      controls.autoRotate = false;
+    } else if (!rotationLocked) {
+      controls.autoRotate = true;
+    }
+
+    lastSelection = "";
+    updateDiscovery(true);
+  },350);
+}
+
+/* 23. POPULATION LIGHTS */
 
 const populationLights = cities.map((city,index) => ({
   id:`POP-${index}`,
@@ -1321,7 +1460,7 @@ const populationLights = cities.map((city,index) => ({
   activity:index % 4 === 0 ? 1.5 : 1
 }));
 
-/* 23. INITIALIZE THE GLOBE */
+/* 24. INITIALIZE THE GLOBE */
 
 function createGlobe() {
   if (!globeContainer || typeof Globe !== "function") {
@@ -1330,11 +1469,6 @@ function createGlobe() {
   }
 
   addShowroomStyles();
-
-  /*
-    Do not create the discovery overlay here.
-    Globe.gl must initialize first.
-  */
 
   globeInstance = Globe()(globeContainer)
     .globeImageUrl(
@@ -1386,21 +1520,37 @@ function createGlobe() {
 
   const controls = globeInstance.controls();
 
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.025;
+  /*
+    Disable damping so the globe stops predictably when
+    the user releases it. This prevents unwanted drift.
+  */
+
+  controls.enableDamping = false;
   controls.rotateSpeed = 0.075;
   controls.zoomSpeed = 0.075;
   controls.enablePan = false;
   controls.minDistance = 101;
   controls.maxDistance = 550;
 
+  /* Slow automatic rotation is enabled in worldwide view. */
+
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.15;
+
   /*
-    Preserve manual globe movement.
-    No automatic rotation is enabled.
+    These events handle manual dragging and globe movement.
+    The change event only moves existing small previews.
+    It does not rebuild the billboard elements.
   */
 
-  controls.addEventListener("change",scheduleDiscoveryUpdate);
-  globeInstance.onZoom(scheduleDiscoveryUpdate);
+  controls.addEventListener("start",handleGlobeInteractionStart);
+  controls.addEventListener("end",handleGlobeInteractionEnd);
+
+  controls.addEventListener("change",() => {
+    refreshBackgroundPreviewPositions();
+  });
+
+  globeInstance.onZoom(handleZoomActivity);
 
   /*
     Create the overlay after Globe.gl has finished creating
@@ -1427,12 +1577,16 @@ function createGlobe() {
   });
 }
 
-/* 24. CONTROLLED ZOOM */
+/* 25. CONTROLLED ZOOM */
 
 function changeZoom(multiplier) {
   if (!globeInstance || isShowroomOpen) return;
 
+  const controls = globeInstance.controls();
   const pov = globeInstance.pointOfView();
+
+  pauseAutomaticRotation();
+  isUserInteracting = true;
 
   const nextAltitude = Math.max(
     0.08,
@@ -1447,33 +1601,75 @@ function changeZoom(multiplier) {
     },
     650
   );
+
+  clearTimeout(programmaticZoomTimer);
+
+  programmaticZoomTimer = setTimeout(() => {
+    if (!globeInstance || isShowroomOpen || resetInProgress) return;
+
+    isUserInteracting = false;
+
+    const finalPOV = globeInstance.pointOfView();
+
+    if (finalPOV.altitude <= WORLD_ALTITUDE) {
+      rotationLocked = true;
+      controls.autoRotate = false;
+    } else if (!rotationLocked) {
+      controls.autoRotate = true;
+    }
+
+    lastSelection = "";
+    updateDiscovery(true);
+  },750);
 }
 
 zoomInButton?.addEventListener("click",() => changeZoom(0.82));
 zoomOutButton?.addEventListener("click",() => changeZoom(1.22));
 
-/* 25. RESET THE GLOBE */
+/* 26. RESET THE GLOBE */
 
 resetButton?.addEventListener("click",() => {
   if (!globeInstance) return;
 
   if (isShowroomOpen) closeShowroom();
 
+  const controls = globeInstance.controls();
+
+  resetInProgress = true;
+  isUserInteracting = false;
+
+  clearTimeout(interactionTimer);
+  clearTimeout(zoomTimer);
+  clearTimeout(programmaticZoomTimer);
+
+  rotationLocked = false;
+  controls.autoRotate = false;
+
   globeInstance.pointOfView(INITIAL_VIEW,850);
 
   setTimeout(() => {
+    if (!globeInstance) return;
+
+    resetInProgress = false;
+    rotationLocked = false;
+    isUserInteracting = false;
+
     lastSelection = "";
     updateDiscovery(true);
+
+    /* Worldwide automatic rotation starts again after Reset. */
+
+    controls.autoRotate = true;
   },900);
 });
 
-/* 26. EXISTING DETAIL PANEL CONTROL */
+/* 27. EXISTING DETAIL PANEL CONTROL */
 
 closeDetailButton?.addEventListener("click",() => {
   if (detailPanel) detailPanel.hidden = true;
 });
 
-/* 27. START */
+/* 28. START */
 
 function startLinkShop() {
   createGlobe();
