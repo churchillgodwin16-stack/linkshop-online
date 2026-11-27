@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,9 +12,7 @@
 
 <body>
 
-  <!-- =====================================================
-       MAIN HEADER AND NAVIGATION
-  ====================================================== -->
+  <!-- MAIN HEADER AND NAVIGATION -->
 
   <header class="site-header">
 
@@ -36,9 +35,7 @@
 
   <main id="home">
 
-    <!-- ===================================================
-         WORLD VIEW — GLOBAL DISCOVERY
-    ==================================================== -->
+    <!-- WORLD VIEW — GLOBAL DISCOVERY -->
 
     <section class="view-section world-view" id="explore" data-view="world">
 
@@ -72,7 +69,7 @@
         </div>
 
 
-        <!-- THE ORIGINAL GLOBE CONTAINER -->
+        <!-- ORIGINAL GLOBE CONTAINER — PRESERVED -->
 
         <div class="world-stage">
 
@@ -86,7 +83,7 @@
           </div>
 
 
-          <!-- GLOBE CONTROLS -->
+          <!-- ORIGINAL GLOBE CONTROLS — PRESERVED -->
 
           <div class="globe-controls">
 
@@ -118,7 +115,7 @@
         </div>
 
 
-        <!-- ORIGINAL BUSINESS DETAIL AREA -->
+        <!-- ORIGINAL BUSINESS DETAIL AREA — PRESERVED -->
 
         <section class="business-detail" id="businessDetail" hidden>
 
@@ -139,9 +136,7 @@
 
 
 
-    <!-- ===================================================
-         SHOPS
-    ==================================================== -->
+    <!-- SHOPS -->
 
     <section class="other-sections" id="shops">
 
@@ -157,9 +152,7 @@
 
 
 
-    <!-- ===================================================
-         OFFICES
-    ==================================================== -->
+    <!-- OFFICES -->
 
     <section class="other-sections" id="offices">
 
@@ -175,9 +168,7 @@
 
 
 
-    <!-- ===================================================
-         NEARBY DISCOVERY
-    ==================================================== -->
+    <!-- NEARBY DISCOVERY -->
 
     <section class="other-sections" id="nearby">
 
@@ -193,9 +184,7 @@
 
 
 
-    <!-- ===================================================
-         SKY VIEW — PERSONAL PROFILE
-    ==================================================== -->
+    <!-- SKY VIEW — PERSONAL PROFILE -->
 
     <section
       class="view-section sky-view"
@@ -322,7 +311,7 @@
       </div>
 
 
-      <!-- OWNER MANAGEMENT AREA -->
+      <!-- OWNER PROFILE MANAGEMENT -->
 
       <div
         class="profile-management"
@@ -352,9 +341,7 @@
 
 
 
-    <!-- ===================================================
-         SPACE VIEW — MESSAGING
-    ==================================================== -->
+    <!-- SPACE VIEW — EXISTING MESSAGING AREA PRESERVED -->
 
     <section
       class="view-section space-view"
@@ -490,9 +477,7 @@
 
 
 
-    <!-- ===================================================
-         MY PLAZA
-    ==================================================== -->
+    <!-- MY PLAZA -->
 
     <section class="other-sections" id="my-plaza">
 
@@ -506,14 +491,60 @@
 
     </section>
 
-
   </main>
 
 
 
-  <!-- =====================================================
-       FOOTER
-  ====================================================== -->
+  <!-- BOTTOM SEARCH AND PROFILE NAVIGATION -->
+
+  <div class="bottom-navigation">
+
+    <form
+      class="global-search"
+      id="globalSearchForm"
+      role="search"
+    >
+
+      <label class="visually-hidden" for="globalSearchInput">
+        Search locations, usernames or registration IDs
+      </label>
+
+      <span class="search-symbol" aria-hidden="true">⌕</span>
+
+      <input
+        type="search"
+        id="globalSearchInput"
+        name="search"
+        placeholder="Search places, people or ID..."
+        autocomplete="off"
+      >
+
+      <button
+        type="button"
+        id="globalSearchButton"
+        aria-label="Search"
+      >
+        Search
+      </button>
+
+    </form>
+
+
+    <a
+      class="bottom-profile-button"
+      href="#profile"
+      data-view-link="sky"
+      aria-label="Open profile"
+    >
+      <span aria-hidden="true">👤</span>
+      <span>Profile</span>
+    </a>
+
+  </div>
+
+
+
+  <!-- FOOTER -->
 
   <footer>
     © 2026 LinkShop Online
@@ -521,9 +552,7 @@
 
 
 
-  <!-- =====================================================
-       ORIGINAL GLOBE LIBRARY AND MAIN SCRIPT
-  ====================================================== -->
+  <!-- ORIGINAL GLOBE LIBRARY AND MAIN SCRIPT — PRESERVED -->
 
   <script src="https://unpkg.com/globe.gl"></script>
   <script src="script.js"></script>

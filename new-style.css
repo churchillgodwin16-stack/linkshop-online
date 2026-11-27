@@ -1778,3 +1778,230 @@ input:focus-visible,
   }
 
 }
+
+/* =========================================
+   SKY VIEW — CLEAN PROFILE ENVIRONMENT
+   ========================================= */
+
+/* Remove unnecessary introductory heading */
+.sky-view-header {
+    display: none !important;
+}
+
+/* Main Sky View environment */
+.sky-view {
+    position: relative;
+    min-height: 850px;
+    padding: 35px 3% 65px;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(255,255,255,0.9),
+            transparent 48%
+        ),
+        linear-gradient(
+            180deg,
+            #80cfff 0%,
+            #c5edff 48%,
+            #eaf8ff 100%
+        );
+}
+
+/* Soft sunlight */
+.sky-view::before {
+    content: "";
+    position: absolute;
+    width: 380px;
+    height: 380px;
+    top: 20px;
+    right: 8%;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.32);
+    filter: blur(65px);
+    pointer-events: none;
+}
+
+/* Keep profile content above background effects */
+.sky-view > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Two-column profile arrangement */
+.profile-layout {
+    display: grid;
+    grid-template-columns: minmax(170px, 245px) minmax(0, 1fr);
+    gap: 25px;
+    width: 100%;
+    max-width: 1350px;
+    min-height: 680px;
+    margin: 0 auto;
+    align-items: stretch;
+}
+
+/* Left-side vertical content rack */
+.profile-content-rack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: 760px;
+    padding: 15px;
+    border: 1px solid rgba(255,255,255,0.65);
+    border-radius: 20px;
+    background: rgba(255,255,255,0.30);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Scroll through media vertically */
+.profile-content-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(35,95,135,0.4) transparent;
+}
+
+.profile-content-list::-webkit-scrollbar {
+    width: 5px;
+}
+
+.profile-content-list::-webkit-scrollbar-thumb {
+    background: rgba(35,95,135,0.4);
+    border-radius: 10px;
+}
+
+/* Media items in the rack */
+.profile-content-item {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    border-radius: 13px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-content-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(30,75,110,0.16);
+}
+
+/* Main featured-content area */
+.profile-main-area {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 20px;
+}
+
+/* Large featured media display */
+.profile-featured-content {
+    width: 100%;
+    min-height: 390px;
+    flex: 1 1 auto;
+    overflow: hidden;
+    border-radius: 22px;
+    background: rgba(255,255,255,0.55);
+    box-shadow: 0 12px 35px rgba(35,85,120,0.10);
+}
+
+.profile-featured-content img,
+.profile-featured-content video {
+    display: block;
+    width: 100%;
+    max-height: 680px;
+    object-fit: contain;
+    border-radius: inherit;
+}
+
+/* Profile identity area */
+.profile-information,
+#profileInformation {
+    width: 100%;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Profile actions */
+#profileMessageButton,
+#profileCallButton,
+#profileUploadButton,
+#profileSettingsButton {
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#profileMessageButton:hover,
+#profileCallButton:hover,
+#profileUploadButton:hover,
+#profileSettingsButton:hover {
+    transform: translateY(-2px);
+}
+
+/* Tablet layout */
+@media (max-width: 1000px) {
+    .profile-layout {
+        grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .profile-featured-content {
+        min-height: 320px;
+    }
+}
+
+/* Mobile layout */
+@media (max-width: 650px) {
+    .sky-view {
+        min-height: auto;
+        padding: 20px 12px 40px;
+    }
+
+    .profile-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-height: auto;
+    }
+
+    /* Keep the rack vertical on phones */
+    .profile-content-rack {
+        width: 100%;
+        max-height: 230px;
+        min-height: 150px;
+        padding: 10px;
+    }
+
+    .profile-content-list {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .profile-content-item {
+        width: 100%;
+    }
+
+    .profile-main-area {
+        width: 100%;
+    }
+
+    .profile-featured-content {
+        min-height: 250px;
+        border-radius: 16px;
+    }
+
+    .profile-featured-content img,
+    .profile-featured-content video {
+        max-height: 480px;
+    }
+}
