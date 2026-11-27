@@ -10,106 +10,520 @@
 </head>
 
 <body>
+
+  <!-- =====================================================
+       MAIN HEADER AND NAVIGATION
+  ====================================================== -->
+
   <header class="site-header">
+
     <a class="brand" href="#home">
       <span>🌐</span> LinkShop <strong>Online</strong>
     </a>
 
-    <nav class="main-nav">
-      <a class="active" href="#explore">Explore</a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="active" href="#explore" data-view-link="world">Explore</a>
       <a href="#shops">Shops</a>
       <a href="#offices">Offices</a>
       <a href="#nearby">Nearby</a>
-      <a href="#messages">Messages</a>
+      <a href="#messages" data-view-link="space">Messages</a>
+      <a href="#profile" data-view-link="sky">Profile</a>
       <a href="#my-plaza">My Plaza</a>
     </nav>
+
   </header>
+
 
   <main id="home">
 
-    <section class="hero" id="explore">
-      <p class="eyebrow">ONE WORLDWIDE BUSINESS DESTINATION</p>
-      <h1>Explore the <span>Business World.</span></h1>
-      <p>
-        Discover businesses, products and opportunities across the globe.
-      </p>
-    </section>
+    <!-- ===================================================
+         WORLD VIEW — GLOBAL DISCOVERY
+    ==================================================== -->
 
-    <section class="world-section">
+    <section class="view-section world-view" id="explore" data-view="world">
 
-      <div class="world-heading">
-        <div>
-          <p class="eyebrow">GLOBAL BUSINESS DISCOVERY</p>
-          <h2>Explore the World</h2>
-        </div>
+      <section class="hero">
+        <p class="eyebrow">ONE WORLDWIDE BUSINESS DESTINATION</p>
 
-        <span class="world-status">
-          <i></i>
-          <span id="viewLabel">Worldwide view</span>
-        </span>
-      </div>
+        <h1>
+          Explore the <span>Business World.</span>
+        </h1>
 
-      <div class="world-stage">
-        <div id="globeViz">
-          <div class="globe-loading">
-            <span>🌍</span>
-            <p>Preparing your world...</p>
+        <p>
+          Discover businesses, products and opportunities across the globe.
+        </p>
+      </section>
+
+
+      <section class="world-section">
+
+        <div class="world-heading">
+
+          <div>
+            <p class="eyebrow">GLOBAL BUSINESS DISCOVERY</p>
+            <h2>Explore the World</h2>
           </div>
+
+          <span class="world-status">
+            <i></i>
+            <span id="viewLabel">Worldwide view</span>
+          </span>
+
         </div>
 
-        <div class="globe-controls">
-          <button id="zoomIn" aria-label="Zoom in">+</button>
-          <button id="zoomOut" aria-label="Zoom out">−</button>
-          <button id="resetGlobe" aria-label="Reset globe">⌂</button>
+
+        <!-- THE ORIGINAL GLOBE CONTAINER -->
+
+        <div class="world-stage">
+
+          <div id="globeViz">
+
+            <div class="globe-loading">
+              <span>🌍</span>
+              <p>Preparing your world...</p>
+            </div>
+
+          </div>
+
+
+          <!-- GLOBE CONTROLS -->
+
+          <div class="globe-controls">
+
+            <button
+              id="zoomIn"
+              type="button"
+              aria-label="Zoom in"
+            >+</button>
+
+            <button
+              id="zoomOut"
+              type="button"
+              aria-label="Zoom out"
+            >−</button>
+
+            <button
+              id="resetGlobe"
+              type="button"
+              aria-label="Reset globe"
+            >⌂</button>
+
+          </div>
+
         </div>
-      </div>
 
-      <div class="globe-hint">
-        Drag to rotate · Pinch to zoom · Select a prominent display to explore
-      </div>
 
-      <section class="business-detail" id="businessDetail" hidden>
-        <button
-          id="closeDetail"
-          class="close-detail"
-          aria-label="Close"
-        >×</button>
+        <div class="globe-hint">
+          Drag to rotate · Pinch to zoom · Select a prominent display to explore
+        </div>
 
-        <div id="detailContent"></div>
+
+        <!-- ORIGINAL BUSINESS DETAIL AREA -->
+
+        <section class="business-detail" id="businessDetail" hidden>
+
+          <button
+            id="closeDetail"
+            class="close-detail"
+            type="button"
+            aria-label="Close"
+          >×</button>
+
+          <div id="detailContent"></div>
+
+        </section>
+
       </section>
 
     </section>
 
+
+
+    <!-- ===================================================
+         SHOPS
+    ==================================================== -->
+
     <section class="other-sections" id="shops">
+
+      <p class="eyebrow">GLOBAL MARKETPLACE</p>
+
       <h2>Shops</h2>
-      <p>Discover businesses displaying products around the world.</p>
+
+      <p>
+        Discover businesses displaying products around the world.
+      </p>
+
     </section>
+
+
+
+    <!-- ===================================================
+         OFFICES
+    ==================================================== -->
 
     <section class="other-sections" id="offices">
+
+      <p class="eyebrow">BUSINESS AND PROFESSIONAL SERVICES</p>
+
       <h2>Offices</h2>
-      <p>Explore professional services, portfolios and projects.</p>
+
+      <p>
+        Explore professional services, portfolios and projects.
+      </p>
+
     </section>
+
+
+
+    <!-- ===================================================
+         NEARBY DISCOVERY
+    ==================================================== -->
 
     <section class="other-sections" id="nearby">
+
+      <p class="eyebrow">DISCOVER AROUND YOU</p>
+
       <h2>Nearby Businesses</h2>
-      <p>Discover businesses around a selected location.</p>
+
+      <p>
+        Discover businesses around a selected location.
+      </p>
+
     </section>
 
-    <section class="other-sections" id="messages">
-      <h2>Messages</h2>
-      <p>Connect and communicate with businesses.</p>
+
+
+    <!-- ===================================================
+         SKY VIEW — PERSONAL PROFILE
+    ==================================================== -->
+
+    <section
+      class="view-section sky-view"
+      id="profile"
+      data-view="sky"
+    >
+
+      <div class="sky-view-header">
+
+        <p class="eyebrow">YOUR PERSONAL SPACE</p>
+
+        <h2>My Profile</h2>
+
+        <p>
+          Discover the person, business and content behind this page.
+        </p>
+
+      </div>
+
+
+      <div class="profile-layout">
+
+        <!-- LEFT: VERTICAL CONTENT RACK -->
+
+        <aside class="profile-content-rack">
+
+          <div class="profile-rack-heading">
+            <h3>Content</h3>
+            <span>Explore posts</span>
+          </div>
+
+
+          <div
+            class="profile-content-list"
+            id="profileContentList"
+          >
+
+            <div class="profile-empty-content">
+              <span>☁️</span>
+              <p>Content will appear here.</p>
+            </div>
+
+          </div>
+
+        </aside>
+
+
+        <!-- RIGHT: MAIN PROFILE DISPLAY -->
+
+        <div class="profile-main-area">
+
+          <div
+            class="profile-featured-content"
+            id="profileFeaturedContent"
+          >
+
+            <div class="profile-featured-placeholder">
+
+              <span>☀️</span>
+
+              <h3>Welcome to this Profile</h3>
+
+              <p>
+                Select a photo or video from the content rack
+                to view it here.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <!-- PROFILE INFORMATION -->
+
+          <div class="profile-information" id="profileInformation">
+
+            <div class="profile-identity">
+
+              <div
+                class="profile-avatar"
+                id="profileAvatar"
+              >
+                <span>👤</span>
+              </div>
+
+              <div class="profile-identity-details">
+
+                <h2 id="profileName">Profile Name</h2>
+
+                <p id="profileDescription">
+                  Profile information will appear here.
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <div class="profile-actions">
+
+              <button
+                type="button"
+                id="profileMessageButton"
+                data-profile-action="message"
+              >
+                Message
+              </button>
+
+              <button
+                type="button"
+                id="profileCallButton"
+                data-profile-action="call"
+                hidden
+              >
+                Call
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- OWNER MANAGEMENT AREA -->
+
+      <div
+        class="profile-management"
+        id="profileManagement"
+        hidden
+      >
+
+        <h3>Manage Your Profile</h3>
+
+        <button
+          type="button"
+          id="profileUploadButton"
+        >
+          Upload Content
+        </button>
+
+        <button
+          type="button"
+          id="profileSettingsButton"
+        >
+          Profile Settings
+        </button>
+
+      </div>
+
     </section>
+
+
+
+    <!-- ===================================================
+         SPACE VIEW — MESSAGING
+    ==================================================== -->
+
+    <section
+      class="view-section space-view"
+      id="messages"
+      data-view="space"
+    >
+
+      <div class="space-view-header">
+
+        <p class="eyebrow">YOUR COMMUNICATION SPACE</p>
+
+        <h2>Messages</h2>
+
+        <p>
+          Connect and communicate with people and businesses.
+        </p>
+
+      </div>
+
+
+      <div class="messaging-layout">
+
+        <!-- LEFT: CONVERSATION LIST -->
+
+        <aside class="conversation-sidebar">
+
+          <div class="conversation-heading">
+            <h3>Conversations</h3>
+          </div>
+
+
+          <div
+            class="conversation-list"
+            id="conversationList"
+          >
+
+            <div class="conversation-empty">
+              <span>💬</span>
+              <p>Your conversations will appear here.</p>
+            </div>
+
+          </div>
+
+        </aside>
+
+
+        <!-- RIGHT: ACTIVE CONVERSATION -->
+
+        <section class="conversation-area">
+
+          <div
+            class="conversation-topbar"
+            id="conversationTopbar"
+          >
+
+            <div class="conversation-person">
+
+              <div
+                class="conversation-avatar"
+                id="conversationAvatar"
+              >
+                <span>👤</span>
+              </div>
+
+              <div>
+                <h3 id="conversationName">
+                  Select a conversation
+                </h3>
+
+                <p id="conversationStatus">
+                  Your messages will appear here.
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- MESSAGE HISTORY -->
+
+          <div
+            class="message-history"
+            id="messageHistory"
+          >
+
+            <div class="message-empty">
+
+              <span>🌌</span>
+
+              <h3>Your Space View</h3>
+
+              <p>
+                Select a conversation to begin communicating.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <!-- MESSAGE COMPOSER -->
+
+          <form
+            class="message-composer"
+            id="messageForm"
+          >
+
+            <input
+              type="text"
+              id="messageInput"
+              name="message"
+              placeholder="Write a message..."
+              autocomplete="off"
+              disabled
+            >
+
+            <button
+              type="submit"
+              id="sendMessageButton"
+              disabled
+            >
+              Send
+            </button>
+
+          </form>
+
+        </section>
+
+      </div>
+
+    </section>
+
+
+
+    <!-- ===================================================
+         MY PLAZA
+    ==================================================== -->
 
     <section class="other-sections" id="my-plaza">
+
+      <p class="eyebrow">YOUR BUSINESS DESTINATION</p>
+
       <h2>My Plaza</h2>
-      <p>Manage your business space and showroom.</p>
+
+      <p>
+        Manage your business space, showroom and content.
+      </p>
+
     </section>
 
+
   </main>
+
+
+
+  <!-- =====================================================
+       FOOTER
+  ====================================================== -->
 
   <footer>
     © 2026 LinkShop Online
   </footer>
+
+
+
+  <!-- =====================================================
+       ORIGINAL GLOBE LIBRARY AND MAIN SCRIPT
+  ====================================================== -->
 
   <script src="https://unpkg.com/globe.gl"></script>
   <script src="script.js"></script>
