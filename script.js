@@ -608,3 +608,4 @@
   console.log("LinkShop profile and messaging views initialized.");
 
 })();
+Integrate profile and messaging views with globe discovery
