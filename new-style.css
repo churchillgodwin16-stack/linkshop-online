@@ -6,7 +6,6 @@
   --muted: #9aabc2;
   --accent: #36d6c2;
   --border: rgba(166, 200, 235, .2);
-  --glow: rgba(54, 214, 194, .55);
 }
 
 * {
@@ -21,15 +20,10 @@ html {
 
 body {
   min-height: 100vh;
-  color: var(--text);
-  background:
-    radial-gradient(
-      ellipse at 50% 35%,
-      #112d4d,
-      var(--bg) 68%
-    );
-  font-family: Arial, Helvetica, sans-serif;
   overflow-x: hidden;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% 35%, #112d4d, var(--bg) 68%);
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 a {
@@ -37,9 +31,7 @@ a {
   text-decoration: none;
 }
 
-/* =========================================================
-   HEADER AND NAVIGATION
-========================================================= */
+/* HEADER */
 
 .site-header {
   position: relative;
@@ -58,10 +50,10 @@ a {
 .brand {
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: .2px;
 }
 
-.brand strong {
+.brand strong,
+.hero h1 span {
   color: var(--accent);
 }
 
@@ -74,7 +66,6 @@ a {
 .main-nav a {
   color: var(--muted);
   font-size: 13px;
-  transition: color .2s ease;
 }
 
 .main-nav a.active,
@@ -82,9 +73,7 @@ a {
   color: var(--accent);
 }
 
-/* =========================================================
-   HERO SECTION
-========================================================= */
+/* HERO */
 
 .hero {
   text-align: center;
@@ -104,18 +93,12 @@ a {
   margin-bottom: 13px;
 }
 
-.hero h1 span {
-  color: var(--accent);
-}
-
 .hero p:last-child {
   color: var(--muted);
   line-height: 1.6;
 }
 
-/* =========================================================
-   WORLD DISCOVERY AREA
-========================================================= */
+/* WORLD SECTION */
 
 .world-section {
   width: 100%;
@@ -147,17 +130,12 @@ a {
 .world-status i {
   width: 8px;
   height: 8px;
-  flex-shrink: 0;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 12px var(--accent);
 }
 
-/* =========================================================
-   GLOBE STAGE
-
-   Provides space around the Earth for floating displays.
-========================================================= */
+/* GLOBE STAGE */
 
 .world-stage {
   position: relative;
@@ -167,7 +145,6 @@ a {
   min-height: 590px;
   overflow: hidden;
   border-radius: 24px;
-
   background:
     radial-gradient(
       ellipse at 50% 50%,
@@ -175,9 +152,7 @@ a {
       rgba(7, 20, 38, .08) 48%,
       transparent 75%
     );
-
-  box-shadow:
-    inset 0 0 65px rgba(0, 0, 0, .12);
+  box-shadow: inset 0 0 65px rgba(0, 0, 0, .12);
 }
 
 #globeViz {
@@ -192,40 +167,252 @@ a {
 }
 
 #globeViz canvas {
-  position: absolute;
-  inset: 0;
   display: block;
   width: 100% !important;
   height: 100% !important;
-  max-width: 100%;
   outline: none;
   touch-action: none;
 }
 
-/* =========================================================
-   LOADING INDICATOR
-========================================================= */
+/* DISCOVERY OVERLAY */
 
-.globe-loading {
+#linkshop-discovery-layer {
   position: absolute;
   inset: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 12px;
-  color: var(--muted);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 20;
+  isolation: isolate;
+}
+
+/* IMPORTANT:
+   JavaScript positions these elements using screen coordinates.
+   They must be absolutely positioned and centred on those
+   coordinates. */
+
+#linkshop-discovery-layer .globe-business {
+  position: absolute !important;
+  display: block;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  overflow: visible;
+  color: white;
+  font-family: Arial, Helvetica, sans-serif;
+  backface-visibility: hidden;
+}
+
+/* WORLD AND LOCAL BILLBOARDS */
+
+#linkshop-discovery-layer .prominent-business {
+  z-index: 10;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .35));
+  transition: filter .25s ease, opacity .35s ease;
+}
+
+#linkshop-discovery-layer .world-business {
+  width: 116px;
+  height: 94px;
+}
+
+#linkshop-discovery-layer .local-business {
+  width: 102px;
+  height: 84px;
+}
+
+#linkshop-discovery-layer .prominent-business:hover {
+  filter:
+    drop-shadow(0 0 10px rgba(54, 214, 194, .75))
+    drop-shadow(0 5px 12px rgba(0, 0, 0, .35));
+}
+
+/* THE ACTUAL CARD ELEMENT CREATED BY JAVASCRIPT */
+
+#linkshop-discovery-layer .display-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .3);
   pointer-events: none;
 }
 
-.globe-loading span {
-  font-size: 48px;
+#linkshop-discovery-layer .display-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  border-radius: 5px;
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
-/* =========================================================
-   GLOBE CONTROLS
-========================================================= */
+#linkshop-discovery-layer .display-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 6px 5px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .9));
+  pointer-events: none;
+}
+
+#linkshop-discovery-layer .display-caption strong {
+  display: block;
+  overflow: hidden;
+  color: #fff;
+  font-size: 8px;
+  line-height: 1.2;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#linkshop-discovery-layer .display-caption small {
+  display: block;
+  overflow: hidden;
+  color: rgba(235, 246, 255, .9);
+  font-size: 7px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#linkshop-discovery-layer .display-tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 3;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(54, 214, 194, .96);
+  color: #05221f;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  pointer-events: none;
+}
+
+#linkshop-discovery-layer .display-tag.ad-tag {
+  background: #ffd166;
+  color: #302000;
+}
+
+/* GEOGRAPHICAL CONNECTORS */
+
+#linkshop-discovery-layer .display-anchor {
+  position: absolute;
+  z-index: 4;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 7px var(--accent),
+    0 0 15px rgba(54, 214, 194, .85);
+  pointer-events: none;
+}
+
+#linkshop-discovery-layer .display-connector {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(54, 214, 194, .95),
+    rgba(54, 214, 194, .18)
+  );
+  transform-origin: 0 50%;
+  box-shadow: 0 0 5px rgba(54, 214, 194, .65);
+  pointer-events: none;
+}
+
+/* SMALL NON-INTERACTIVE GEOGRAPHICAL PREVIEWS */
+
+#linkshop-discovery-layer .background-preview,
+#linkshop-discovery-layer .background-business {
+  position: absolute !important;
+  z-index: 2;
+  width: 30px;
+  height: 21px;
+  opacity: .65;
+  pointer-events: none !important;
+  cursor: default !important;
+  filter: drop-shadow(0 0 4px rgba(54, 214, 194, .25));
+}
+
+#linkshop-discovery-layer .background-preview .display-card,
+#linkshop-discovery-layer .background-business .display-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+#linkshop-discovery-layer .background-preview img,
+#linkshop-discovery-layer .background-business img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+#linkshop-discovery-layer .background-preview .display-caption,
+#linkshop-discovery-layer .background-preview .display-tag,
+#linkshop-discovery-layer .background-business .display-caption,
+#linkshop-discovery-layer .background-business .display-tag,
+#linkshop-discovery-layer .background-business .display-anchor,
+#linkshop-discovery-layer .background-business .display-connector {
+  display: none !important;
+}
+
+/* CITY LABELS */
+
+.globe-location-label {
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 5px #000, 0 1px 8px #000;
+  pointer-events: none;
+}
+
+.globe-hint {
+  padding: 12px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 11px;
+}
+
+/* GLOBE CONTROLS */
 
 .globe-controls {
   position: absolute;
@@ -246,7 +433,6 @@ a {
   color: white;
   font-size: 23px;
   cursor: pointer;
-  transition: .2s ease;
   touch-action: manipulation;
 }
 
@@ -256,309 +442,34 @@ a {
   box-shadow: 0 0 14px rgba(54, 214, 194, .25);
 }
 
-/* =========================================================
-   FLOATING PROMINENT BILLBOARDS
+/* LOADING */
 
-   The display remains landscape-shaped.
-   The content itself floats without a heavy rectangular
-   card background or visible surrounding frame.
-========================================================= */
-
-.globe-business {
-  position: relative;
-  display: block;
-  overflow: visible;
-  color: white;
-  font-family: Arial, Helvetica, sans-serif;
-  transform-origin: center center;
-  backface-visibility: hidden;
-  contain: layout style;
-}
-
-.globe-business.prominent-business {
-  width: 108px !important;
-  height: 74px !important;
-  min-height: 74px !important;
-  opacity: 1;
-  z-index: 10;
-  pointer-events: auto;
-  cursor: pointer;
-  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .35));
-  transition:
-    opacity .35s ease,
-    filter .25s ease;
-}
-
-/* The visible content, not an obvious four-cornered panel */
-
-.prominent-business .display-shell {
-  position: absolute !important;
-  left: 50%;
-  top: 50%;
-  width: 108px !important;
-  height: 74px !important;
-  min-height: 74px !important;
-  overflow: hidden;
-
-  transform: translate(-50%, -50%);
-
-  border: 0 !important;
-  border-radius: 5px !important;
-  background: transparent !important;
-
-  box-shadow:
-    0 5px 14px rgba(0, 0, 0, .30) !important;
-
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-
-  transition:
-    filter .2s ease,
-    box-shadow .2s ease;
-}
-
-.prominent-business:hover .display-shell,
-.prominent-business:focus-visible .display-shell {
-  border: 0 !important;
-
-  box-shadow:
-    0 0 12px rgba(54, 214, 194, .55),
-    0 0 25px rgba(54, 214, 194, .25) !important;
-
-  filter: brightness(1.12);
-}
-
-.prominent-business img {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover;
-  border: 0;
-  border-radius: 5px;
-  pointer-events: none;
-  -webkit-user-drag: none;
-}
-
-/* Text naturally sits over the bottom of the image */
-
-.prominent-business .display-caption {
+.globe-loading {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-
+  inset: 0;
+  z-index: 5;
   display: flex;
+  align-items: center;
+  justify-content: center;
   flex-direction: column;
-  gap: 2px;
-
-  padding: 15px 6px 5px !important;
-
-  background: linear-gradient(
-    transparent,
-    rgba(0, 0, 0, .88)
-  );
-
-  pointer-events: none;
-}
-
-.display-name {
-  display: block;
-  color: #fff;
-  font-size: 8px;
-  line-height: 1.2;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.display-location {
-  display: block;
-  color: rgba(235, 246, 255, .88);
-  font-size: 7px;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Small floating category labels */
-
-.prominent-business .display-tag {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 3;
-
-  padding: 3px 5px;
-  border: 0;
-  border-radius: 3px;
-
-  background: rgba(54, 214, 194, .96);
-  color: #05221f;
-
-  font-size: 7px;
-  font-weight: 800;
-  letter-spacing: .3px;
-
-  pointer-events: none;
-}
-
-/* =========================================================
-   GEOGRAPHICAL CONNECTORS
-
-   The anchor represents the real geographical location.
-   The line connects that point to the floating display.
-========================================================= */
-
-.display-anchor {
-  position: absolute !important;
-  left: 50%;
-  top: 50%;
-
-  width: 7px !important;
-  height: 7px !important;
-
-  margin: -3.5px 0 0 -3.5px;
-
-  border: 1px solid #fff !important;
-  border-radius: 50%;
-
-  background: var(--accent) !important;
-
-  box-shadow:
-    0 0 7px var(--accent),
-    0 0 15px rgba(54, 214, 194, .85) !important;
-
-  pointer-events: none;
-  z-index: 3;
-}
-
-.display-connector {
-  position: absolute !important;
-  left: 50%;
-  top: 50%;
-
-  height: 1.5px !important;
-  width: 0;
-
-  background: linear-gradient(
-    90deg,
-    rgba(54, 214, 194, .95),
-    rgba(54, 214, 194, .18)
-  ) !important;
-
-  transform-origin: 0 50%;
-
-  box-shadow:
-    0 0 5px rgba(54, 214, 194, .65);
-
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* =========================================================
-   SMALL GEOGRAPHICAL PREVIEWS
-
-   These stay behind prominent displays.
-   They are never interactive and never open the showroom.
-========================================================= */
-
-.globe-business.background-business {
-  width: 30px !important;
-  height: 21px !important;
-  min-height: 21px !important;
-
-  opacity: .65;
-  z-index: 1;
-
-  pointer-events: none !important;
-  cursor: default !important;
-
-  filter:
-    drop-shadow(0 0 4px rgba(54, 214, 194, .25));
-}
-
-.background-business .display-shell {
-  position: absolute !important;
-  left: 50%;
-  top: 50%;
-
-  width: 30px !important;
-  height: 21px !important;
-  min-height: 21px !important;
-
-  overflow: hidden;
-
-  transform: translate(-50%, -50%);
-
-  border: 0 !important;
-  border-radius: 3px !important;
-
-  background: transparent !important;
-  box-shadow: none !important;
-
-  pointer-events: none !important;
-  cursor: default !important;
-}
-
-.background-business img {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-
-  object-fit: cover;
-  border: 0;
-  border-radius: 3px;
-
-  pointer-events: none;
-}
-
-.background-business .display-caption,
-.background-business .display-tag,
-.background-business .display-anchor,
-.background-business .display-connector {
-  display: none !important;
-}
-
-/* =========================================================
-   CITY LABELS AND GEOGRAPHICAL ACTIVITY
-========================================================= */
-
-.globe-location-label {
-  color: white;
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-
-  text-shadow:
-    0 1px 5px #000,
-    0 1px 8px #000;
-
-  pointer-events: none;
-}
-
-.globe-hint {
-  padding: 12px;
+  gap: 12px;
   color: var(--muted);
-  text-align: center;
-  font-size: 11px;
+  pointer-events: none;
 }
 
-/* =========================================================
-   BUSINESS DETAIL PANEL
-========================================================= */
+.globe-loading span {
+  font-size: 48px;
+}
+
+/* BUSINESS DETAIL */
 
 .business-detail {
   position: relative;
   max-width: 650px;
   margin: 15px auto;
   padding: 20px;
-
   border: 1px solid var(--border);
   border-radius: 16px;
-
   background: var(--panel);
 }
 
@@ -570,7 +481,6 @@ a {
   width: 100%;
   max-height: 270px;
   object-fit: cover;
-
   border-radius: 10px;
   margin: 10px 0;
 }
@@ -585,16 +495,13 @@ a {
   margin-bottom: 8px;
 }
 
-.business-detail button.action-link {
+.business-detail button {
   margin-top: 12px;
   padding: 10px 15px;
-
   border: 0;
   border-radius: 8px;
-
   background: var(--accent);
   color: #06201e;
-
   font-weight: 700;
   cursor: pointer;
 }
@@ -606,24 +513,18 @@ a {
   color: white;
   font-size: 25px;
   cursor: pointer;
-  touch-action: manipulation;
 }
 
-/* =========================================================
-   FULL-SCREEN BUSINESS SHOWROOM
-========================================================= */
+/* SHOWROOM */
 
 #linkshop-showroom {
   position: fixed;
   inset: 0;
   z-index: 99999;
-
   display: none;
   flex-direction: column;
-
   background: #06101e;
   color: white;
-
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -633,15 +534,11 @@ a {
 
 #linkshop-showroom.minimized {
   inset: auto 12px 12px auto;
-
   width: min(320px, calc(100vw - 24px));
   height: 64px;
-
   border: 1px solid rgba(100, 210, 255, .65);
   border-radius: 12px;
-
   overflow: hidden;
-
   box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
 }
 
@@ -650,10 +547,8 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-
   min-height: 56px;
   padding: 12px 14px;
-
   background: #0b1b30;
   border-bottom: 1px solid rgba(130, 200, 255, .18);
 }
@@ -661,7 +556,6 @@ a {
 .ls-showroom-title {
   min-width: 0;
   overflow: hidden;
-
   font-size: 14px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -677,13 +571,10 @@ a {
 
 .ls-showroom-actions button {
   padding: 8px 10px;
-
   border: 1px solid rgba(150, 210, 255, .35);
   border-radius: 8px;
-
   background: #142b45;
   color: white;
-
   font-size: 12px;
   cursor: pointer;
 }
@@ -699,7 +590,6 @@ a {
   width: 100%;
   max-height: 65vh;
   object-fit: contain;
-
   border-radius: 12px;
   background: #000;
 }
@@ -722,13 +612,10 @@ a {
 .ls-showroom-save {
   margin: 8px 0 18px;
   padding: 10px 16px;
-
   border: 1px solid #54c9ff;
   border-radius: 9px;
-
   background: #123d5b;
   color: white;
-
   font-weight: 700;
   cursor: pointer;
 }
@@ -747,9 +634,7 @@ a {
   border: 0;
 }
 
-/* =========================================================
-   OTHER PAGE SECTIONS
-========================================================= */
+/* OTHER SECTIONS */
 
 .other-sections {
   max-width: 1100px;
@@ -774,9 +659,7 @@ footer {
   font-size: 12px;
 }
 
-/* =========================================================
-   TABLET LAYOUT
-========================================================= */
+/* TABLET */
 
 @media (min-width: 651px) and (max-width: 1000px) {
   .world-stage {
@@ -790,9 +673,7 @@ footer {
   }
 }
 
-/* =========================================================
-   MOBILE LAYOUT
-========================================================= */
+/* MOBILE */
 
 @media (max-width: 650px) {
   .site-header {
@@ -824,10 +705,6 @@ footer {
     padding: 12px 8px 35px;
   }
 
-  .world-heading {
-    align-items: flex-start;
-  }
-
   .world-heading h2 {
     font-size: 20px;
   }
@@ -837,7 +714,6 @@ footer {
   }
 
   .world-stage {
-    width: 100%;
     height: 560px;
     min-height: 560px;
     border-radius: 15px;
@@ -853,42 +729,20 @@ footer {
     height: 38px;
   }
 
-  /* Keep the same landscape proportions on mobile. */
-
-  .globe-business.prominent-business {
-    width: 108px !important;
-    height: 74px !important;
-    min-height: 74px !important;
+  #linkshop-discovery-layer .world-business {
+    width: 91px;
+    height: 77px;
   }
 
-  .prominent-business .display-shell {
-    width: 108px !important;
-    height: 74px !important;
-    min-height: 74px !important;
+  #linkshop-discovery-layer .local-business {
+    width: 83px;
+    height: 70px;
   }
 
-  .prominent-business .display-name {
-    font-size: 8px;
-  }
-
-  .prominent-business .display-location {
-    font-size: 7px;
-  }
-
-  .prominent-business .display-tag {
-    font-size: 7px;
-  }
-
-  .globe-business.background-business {
-    width: 26px !important;
-    height: 19px !important;
-    min-height: 19px !important;
-  }
-
-  .background-business .display-shell {
-    width: 26px !important;
-    height: 19px !important;
-    min-height: 19px !important;
+  #linkshop-discovery-layer .background-preview,
+  #linkshop-discovery-layer .background-business {
+    width: 26px;
+    height: 19px;
   }
 
   .business-detail {
@@ -901,10 +755,6 @@ footer {
   }
 }
 
-/* =========================================================
-   SMALL PHONE SCREENS
-========================================================= */
-
 @media (max-width: 380px) {
   .world-stage {
     height: 530px;
@@ -914,15 +764,9 @@ footer {
   .world-heading h2 {
     font-size: 18px;
   }
-
-  .world-status {
-    font-size: 9px;
-  }
 }
 
-/* =========================================================
-   ACCESSIBILITY AND MOTION
-========================================================= */
+/* ACCESSIBILITY */
 
 button:focus-visible,
 a:focus-visible,
