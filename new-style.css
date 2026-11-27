@@ -181,7 +181,7 @@ a {
   position: absolute;
   right: 15px;
   bottom: 22px;
-  z-index: 5;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -206,33 +206,54 @@ a {
   box-shadow: 0 0 14px rgba(54, 214, 194, .25);
 }
 
-/* Floating business displays */
+/* Prominent geographical billboards */
 
 .globe-business {
   position: relative;
   width: 116px;
   min-height: 94px;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: white;
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  transition:
+    opacity .35s ease,
+    filter .25s ease;
+  will-change: transform, opacity;
+  z-index: 10;
+}
+
+/* The actual billboard card */
+
+.globe-business .display-card {
+  position: relative;
+  width: 100%;
+  min-height: 94px;
   overflow: hidden;
   border: 1px solid rgba(190, 225, 255, .65);
   border-radius: 9px;
   background: rgba(12, 32, 54, .97);
-  color: white;
   box-shadow:
     0 5px 18px rgba(0, 0, 0, .48),
     0 0 9px rgba(54, 214, 194, .12);
-
-  /* Globe navigation takes priority over display taps. */
-  pointer-events: none;
-  cursor: default;
-
-  transform: translate(-50%, -50%);
-  transform-origin: center center;
   transition:
     border-color .2s ease,
     box-shadow .2s ease,
-    opacity .3s ease;
-  font-family: Arial, sans-serif;
-  will-change: transform, opacity;
+    filter .2s ease;
+}
+
+.globe-business:hover .display-card,
+.globe-business.display-selected .display-card {
+  border-color: var(--accent);
+  box-shadow:
+    0 5px 20px rgba(0, 0, 0, .5),
+    0 0 12px rgba(54, 214, 194, .55),
+    0 0 25px rgba(54, 214, 194, .25);
 }
 
 .globe-business img {
@@ -319,15 +340,87 @@ a {
   font-size: 21px;
 }
 
-/* Local discovery displays */
+/* Geographical anchor and connector */
+
+.display-connector {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--connector-length, 0px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(54, 214, 194, .95),
+    rgba(54, 214, 194, .15)
+  );
+  transform-origin: left center;
+  transform: rotate(var(--connector-angle, 0deg));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.display-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px var(--accent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Small background previews: deliberately non-interactive */
+
+.globe-business.background-preview {
+  width: 30px;
+  min-height: 21px;
+  overflow: hidden;
+  border: 1px solid rgba(190, 225, 255, .35);
+  border-radius: 3px;
+  background: rgba(12, 32, 54, .8);
+  opacity: .8;
+  pointer-events: none !important;
+  cursor: default !important;
+  z-index: 1;
+}
+
+.globe-business.background-preview .display-card {
+  min-height: 21px;
+  height: 21px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.globe-business.background-preview img {
+  width: 100%;
+  height: 21px;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.globe-business.background-preview .display-caption,
+.globe-business.background-preview .display-tag,
+.globe-business.background-preview .display-anchor,
+.globe-business.background-preview .display-connector {
+  display: none !important;
+}
 
 .globe-business.local-business {
   width: 102px;
   min-height: 84px;
-  border-color: rgba(54, 214, 194, .6);
-  box-shadow:
-    0 4px 15px rgba(0, 0, 0, .4),
-    0 0 8px rgba(54, 214, 194, .15);
+}
+
+.globe-business.local-business .display-card {
+  min-height: 84px;
 }
 
 .globe-business.local-business img {
@@ -370,7 +463,7 @@ a {
   padding: 12px;
 }
 
-/* Business detail panel */
+/* Business showroom panel */
 
 .business-detail {
   position: relative;
@@ -503,7 +596,10 @@ footer {
   .globe-business {
     width: 91px;
     min-height: 77px;
-    border-radius: 7px;
+  }
+
+  .globe-business .display-card {
+    min-height: 77px;
   }
 
   .globe-business img {
@@ -542,6 +638,10 @@ footer {
 
   .globe-business.local-business {
     width: 83px;
+    min-height: 70px;
+  }
+
+  .globe-business.local-business .display-card {
     min-height: 70px;
   }
 
