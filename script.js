@@ -1,34 +1,11 @@
 
-/* ============================================================
-   LINKSHOP ONLINE — GEOGRAPHICAL DISCOVERY ENGINE
-
-   WORLD:
-   - Exactly seven continental featured displays.
-   - One for each continent.
-   - Fixed presentation positions around the Earth.
-   - Connectors point towards real geographical locations.
-
-   LOCAL:
-   - Maximum seven prominent nearby displays.
-   - Displays are selected by geographical distance.
-   - No unrelated distant businesses fill empty positions.
-   - Positions adjust automatically as the visitor explores.
-
-   BACKGROUND:
-   - 2,000 geographical business points.
-   - Limited image previews appear during closer exploration.
-   - Background previews are never interactive.
-
-   SHOWROOM:
-   - Only prominent displays open the showroom.
-   - Save, minimize and close functions are preserved.
-============================================================ */
-
 "use strict";
 
 /* ============================================================
-   1. PAGE ELEMENTS AND GLOBAL STATE
+   LINKSHOP ONLINE — GEOGRAPHICAL DISCOVERY ENGINE
 ============================================================ */
+
+/* 1. PAGE ELEMENTS AND GLOBAL STATE */
 
 const globeContainer = document.getElementById("globeViz");
 const viewLabel = document.getElementById("viewLabel");
@@ -44,8 +21,8 @@ let overlayLayer = null;
 
 let allPosts = [];
 let postById = new Map();
-
 let prominentIds = new Set();
+
 let activePost = null;
 let isShowroomOpen = false;
 
@@ -55,23 +32,17 @@ let lastSelection = "";
 
 const WORLD_FEATURED_LIMIT = 7;
 const LOCAL_DISPLAY_LIMIT = 7;
-
-/* Maximum number of small image previews created at once. */
 const LOCAL_PREVIEW_LIMIT = 55;
 
-/* Globe opening position. */
 const INITIAL_VIEW = {
   lat: 18,
   lng: 10,
   altitude: 3.35
 };
 
-/* Discovery transition thresholds. */
 const WORLD_ALTITUDE = 2.8;
 
-/* ============================================================
-   2. CITY LOCATIONS
-============================================================ */
+/* 2. CITY LOCATIONS */
 
 const cities = [
   ["Lagos","Nigeria",6.5244,3.3792],
@@ -143,9 +114,7 @@ const cities = [
   ["Santiago","Chile",-33.4489,-70.6693]
 ];
 
-/* ============================================================
-   3. DEMONSTRATION CONTENT
-============================================================ */
+/* 3. DEMONSTRATION CONTENT */
 
 const contentTypes = [
   {
@@ -222,9 +191,7 @@ const contentTypes = [
   }
 ];
 
-/* ============================================================
-   4. GENERATE 2,000 GEOGRAPHICAL POSTS
-============================================================ */
+/* 4. GENERATE 2,000 GEOGRAPHICAL POSTS */
 
 function seededRandom(seed) {
   let value = seed;
@@ -261,19 +228,13 @@ function generatePosts() {
 
       const lat = Math.max(
         -84,
-        Math.min(
-          84,
-          centerLat + Math.cos(angle) * distance
-        )
+        Math.min(84,centerLat + Math.cos(angle) * distance)
       );
 
       const lng = normalizeLongitude(
         centerLng +
         (Math.sin(angle) * distance) /
-        Math.max(
-          0.2,
-          Math.cos(centerLat * Math.PI / 180)
-        )
+        Math.max(0.2,Math.cos(centerLat * Math.PI / 180))
       );
 
       posts.push({
@@ -306,9 +267,7 @@ postById = new Map(allPosts.map(post => [post.id,post]));
 
 console.log("LinkShop posts generated:",allPosts.length);
 
-/* ============================================================
-   5. GEOGRAPHICAL CALCULATIONS
-============================================================ */
+/* 5. GEOGRAPHICAL CALCULATIONS */
 
 function distanceBetween(lat1,lng1,lat2,lng2) {
   const rad = value => value * Math.PI / 180;
@@ -334,18 +293,11 @@ function getDiscoveryLevel(altitude) {
   return "neighbourhood";
 }
 
-function getDiscoveryRadius(altitude) {
-  return Math.max(
-    0.08,
-    Math.min(45,altitude * 5.5)
-  );
-}
+/* A larger minimum radius helps retain nearby results when zoomed in. */
 
-/*
-  Only posts inside the current exploration radius qualify.
-  The list is ranked geographically, not by a fixed business
-  list or by unrelated distant content.
-*/
+function getDiscoveryRadius(altitude) {
+  return Math.max(1.5,Math.min(45,altitude * 5.5));
+}
 
 function findNearbyPosts(pov,altitude) {
   const radius = getDiscoveryRadius(altitude);
@@ -353,124 +305,71 @@ function findNearbyPosts(pov,altitude) {
 
   for (const post of allPosts) {
     const distance = distanceBetween(
-      pov.lat,
-      pov.lng,
-      post.lat,
-      post.lng
+      pov.lat,pov.lng,post.lat,post.lng
     );
 
-    if (distance > radius) continue;
-    if (distance > 90) continue;
+    if (distance > radius || distance > 90) continue;
 
-    results.push({
-      post,
-      distance
-    });
+    results.push({post,distance});
   }
 
-  results.sort((a,b) => {
-    if (a.distance !== b.distance) {
-      return a.distance - b.distance;
-    }
-
-    return a.post.id.localeCompare(b.post.id);
-  });
+  results.sort((a,b) =>
+    a.distance !== b.distance
+      ? a.distance - b.distance
+      : a.post.id.localeCompare(b.post.id)
+  );
 
   return results;
 }
 
-/* ============================================================
-   6. SEVEN CONTINENTS
-============================================================ */
+/* 6. SEVEN CONTINENTS */
 
 const continents = [
   {
     name:"Africa",
-    lat:0,
-    lng:20,
-    bounds:{
-      minLat:-36,
-      maxLat:38,
-      minLng:-20,
-      maxLng:52
-    }
+    lat:0,lng:20,
+    bounds:{minLat:-36,maxLat:38,minLng:-20,maxLng:52}
   },
   {
     name:"Antarctica",
-    lat:-78,
-    lng:20,
-    bounds:{
-      minLat:-90,
-      maxLat:-60,
-      minLng:-180,
-      maxLng:180
-    }
+    lat:-78,lng:20,
+    bounds:{minLat:-90,maxLat:-60,minLng:-180,maxLng:180}
   },
   {
     name:"Asia",
-    lat:35,
-    lng:95,
-    bounds:{
-      minLat:-12,
-      maxLat:82,
-      minLng:45,
-      maxLng:180
-    }
+    lat:35,lng:95,
+    bounds:{minLat:-12,maxLat:82,minLng:45,maxLng:180}
   },
   {
     name:"Europe",
-    lat:52,
-    lng:15,
-    bounds:{
-      minLat:35,
-      maxLat:72,
-      minLng:-12,
-      maxLng:45
-    }
+    lat:52,lng:15,
+    bounds:{minLat:35,maxLat:72,minLng:-12,maxLng:45}
   },
   {
     name:"North America",
-    lat:40,
-    lng:-105,
-    bounds:{
-      minLat:7,
-      maxLat:85,
-      minLng:-170,
-      maxLng:-50
-    }
+    lat:40,lng:-105,
+    bounds:{minLat:7,maxLat:85,minLng:-170,maxLng:-50}
   },
   {
     name:"South America",
-    lat:-20,
-    lng:-60,
-    bounds:{
-      minLat:-57,
-      maxLat:14,
-      minLng:-82,
-      maxLng:-33
-    }
+    lat:-20,lng:-60,
+    bounds:{minLat:-57,maxLat:14,minLng:-82,maxLng:-33}
   },
   {
     name:"Oceania",
-    lat:-25,
-    lng:135,
-    bounds:{
-      minLat:-50,
-      maxLat:0,
-      minLng:110,
-      maxLng:180
-    }
+    lat:-25,lng:135,
+    bounds:{minLat:-50,maxLat:0,minLng:110,maxLng:180}
   }
 ];
 
 function isInsideContinent(post,continent) {
-  const bounds = continent.bounds;
+  const b = continent.bounds;
 
   return (
-    post.lat >= bounds.minLat &&
-    post.lat <= bounds.maxLat &&
-    post.lng >= bounds.minLng &&
-    post.lng <= bounds.maxLng
+    post.lat >= b.minLat &&
+    post.lat <= b.maxLat &&
+    post.lng >= b.minLng &&
+    post.lng <= b.maxLng
   );
 }
 
@@ -485,8 +384,7 @@ function createAntarcticaPlaceholder() {
     lat:-78,
     lng:20,
     image:"https://images.unsplash.com/photo-1517783999520-f068d7431a60?w=700",
-    description:
-      "Explore the Antarctic region. No demonstration business accounts are currently available here.",
+    description:"Explore the Antarctic region. No demonstration business accounts are currently available here.",
     demoAccount:"Continental exploration",
     isContinentPlaceholder:true
   };
@@ -508,20 +406,8 @@ function selectWorldFeatured() {
         !usedIds.has(post.id)
       )
       .sort((a,b) => {
-        const da = distanceBetween(
-          continent.lat,
-          continent.lng,
-          a.lat,
-          a.lng
-        );
-
-        const db = distanceBetween(
-          continent.lat,
-          continent.lng,
-          b.lat,
-          b.lng
-        );
-
+        const da = distanceBetween(continent.lat,continent.lng,a.lat,a.lng);
+        const db = distanceBetween(continent.lat,continent.lng,b.lat,b.lng);
         return da - db;
       });
 
@@ -534,31 +420,23 @@ function selectWorldFeatured() {
   return selected.slice(0,WORLD_FEATURED_LIMIT);
 }
 
-/* Select the nearest qualifying local posts. */
-
 function selectLocalProminentPosts(candidates) {
   return candidates
     .slice(0,LOCAL_DISPLAY_LIMIT)
     .map(item => item.post);
 }
 
-/* ============================================================
-   7. CREATE THE SEPARATE PRESENTATION LAYER
-============================================================ */
-
-/*
-  Important architectural change:
-
-  The globe itself contains geographical points and activity
-  lights. Featured billboards are no longer all created as
-  heavyweight HTML globe objects.
-
-  This separate overlay allows us to position seven featured
-  displays around the Earth without changing post coordinates.
-*/
+/* 7. DISCOVERY OVERLAY */
 
 function createOverlayLayer() {
-  if (overlayLayer && overlayLayer.isConnected) {
+  if (!globeContainer) return null;
+
+  const existing = document.getElementById(
+    "linkshop-discovery-layer"
+  );
+
+  if (existing && existing.parentElement === globeContainer) {
+    overlayLayer = existing;
     return overlayLayer;
   }
 
@@ -572,7 +450,7 @@ function createOverlayLayer() {
     height:100%;
     overflow:hidden;
     pointer-events:none;
-    z-index:8;
+    z-index:20;
     isolation:isolate;
   `;
 
@@ -581,9 +459,7 @@ function createOverlayLayer() {
   return overlayLayer;
 }
 
-/* ============================================================
-   8. DISPLAY ELEMENT CREATION
-============================================================ */
+/* 8. DISPLAY ELEMENT CREATION */
 
 function createDisplayElement(post,kind) {
   const element = document.createElement("div");
@@ -600,20 +476,14 @@ function createDisplayElement(post,kind) {
 
     element.setAttribute("role","button");
     element.setAttribute("tabindex","0");
-    element.setAttribute(
-      "aria-label",
-      `Open ${post.name}`
-    );
-
+    element.setAttribute("aria-label",`Open ${post.name}`);
     element.style.pointerEvents = "auto";
+    element.style.zIndex = "3";
   } else {
-    element.classList.add(
-      "background-preview",
-      "background-business"
-    );
-
+    element.classList.add("background-preview","background-business");
     element.setAttribute("aria-hidden","true");
     element.style.pointerEvents = "none";
+    element.style.zIndex = "1";
   }
 
   const card = document.createElement("div");
@@ -633,10 +503,7 @@ function createDisplayElement(post,kind) {
   name.textContent = post.name;
 
   const location = document.createElement("small");
-  location.textContent = [
-    post.city,
-    post.country
-  ].filter(Boolean).join(", ");
+  location.textContent = [post.city,post.country].filter(Boolean).join(", ");
 
   caption.append(name,location);
   card.append(image,caption);
@@ -656,25 +523,16 @@ function createDisplayElement(post,kind) {
 
     card.appendChild(tag);
 
-    const anchor = document.createElement("span");
-    anchor.className = "display-anchor";
-
-    const connector = document.createElement("span");
-    connector.className = "display-connector";
-
-    element.append(anchor,connector);
+    /* No connector lines or connector anchors are created. */
 
     attachDisplayInteraction(element,post);
   }
 
   element.appendChild(card);
-
   return element;
 }
 
-/* ============================================================
-   9. PROMINENT DISPLAY INTERACTION
-============================================================ */
+/* 9. PROMINENT DISPLAY INTERACTION */
 
 function attachDisplayInteraction(element,post) {
   element.addEventListener("pointerdown",event => {
@@ -685,10 +543,7 @@ function attachDisplayInteraction(element,post) {
     event.preventDefault();
     event.stopPropagation();
 
-    if (
-      prominentIds.has(post.id) &&
-      !isShowroomOpen
-    ) {
+    if (prominentIds.has(post.id) && !isShowroomOpen) {
       openPost(post);
     }
   });
@@ -697,34 +552,24 @@ function attachDisplayInteraction(element,post) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
 
-      if (
-        prominentIds.has(post.id) &&
-        !isShowroomOpen
-      ) {
+      if (prominentIds.has(post.id) && !isShowroomOpen) {
         openPost(post);
       }
     }
   });
 }
 
-/* ============================================================
-   10. DISPLAY LAYER HELPERS
-============================================================ */
+/* 10. DISPLAY HELPERS */
 
 function clearOverlay() {
-  if (!overlayLayer) return;
-  overlayLayer.replaceChildren();
+  if (overlayLayer) overlayLayer.replaceChildren();
 }
 
 function getScreenPosition(lat,lng,altitude = 0.02) {
   if (!globeInstance) return null;
 
   try {
-    const position = globeInstance.getScreenCoords(
-      lat,
-      lng,
-      altitude
-    );
+    const position = globeInstance.getScreenCoords(lat,lng,altitude);
 
     if (
       !position ||
@@ -734,22 +579,15 @@ function getScreenPosition(lat,lng,altitude = 0.02) {
       return null;
     }
 
-    return {
-      x:position.x,
-      y:position.y
-    };
-  } catch {
+    return {x:position.x,y:position.y};
+  } catch(error) {
+    console.warn("Could not position geographical display:",error);
     return null;
   }
 }
 
 function isOnVisibleHemisphere(lat,lng,pov) {
-  return distanceBetween(
-    pov.lat,
-    pov.lng,
-    lat,
-    lng
-  ) < 88;
+  return distanceBetween(pov.lat,pov.lng,lat,lng) < 88;
 }
 
 function setElementPosition(element,x,y) {
@@ -757,56 +595,46 @@ function setElementPosition(element,x,y) {
   element.style.top = `${y}px`;
 }
 
-/* ============================================================
-   11. WORLDWIDE BILLBOARD POSITIONS
-============================================================ */
-
 /*
-  These are presentation positions, not geographical
-  coordinates.
-
-  The seven positions are arranged around the Earth.
-  Their connectors still point to the actual post location.
-
-  CSS will provide the final responsive dimensions.
+  Seven fixed positions arranged around an ellipse surrounding
+  the Earth. The positions are responsive to the screen size.
 */
 
 function getWorldSlots(width,height) {
   const mobile = width <= 650;
 
-  if (mobile) {
-    return [
-      {x:0.20,y:0.13},
-      {x:0.80,y:0.13},
-      {x:0.14,y:0.36},
-      {x:0.86,y:0.36},
-      {x:0.14,y:0.62},
-      {x:0.86,y:0.62},
-      {x:0.50,y:0.86}
-    ];
+  const cardWidth = mobile ? 91 : 116;
+  const cardHeight = mobile ? 77 : 94;
+
+  const radiusX = Math.max(
+    35,
+    Math.min(width * 0.36,width / 2 - cardWidth / 2 - 10)
+  );
+
+  const radiusY = Math.max(
+    30,
+    Math.min(height * 0.34,height / 2 - cardHeight / 2 - 10)
+  );
+
+  const positions = [];
+
+  for (let i = 0; i < WORLD_FEATURED_LIMIT; i++) {
+    const angle = (-90 + i * (360 / WORLD_FEATURED_LIMIT)) *
+      Math.PI / 180;
+
+    positions.push({
+      x:0.5 + Math.cos(angle) * radiusX / width,
+      y:0.5 + Math.sin(angle) * radiusY / height
+    });
   }
 
-  return [
-    {x:0.17,y:0.16},
-    {x:0.50,y:0.09},
-    {x:0.83,y:0.16},
-    {x:0.11,y:0.50},
-    {x:0.89,y:0.50},
-    {x:0.24,y:0.84},
-    {x:0.76,y:0.84}
-  ];
+  return positions;
 }
 
 function getCardDimensions(kind) {
-  const width = globeContainer.clientWidth;
-  const mobile = width <= 650;
+  const mobile = globeContainer.clientWidth <= 650;
 
-  if (kind === "preview") {
-    return {
-      width:30,
-      height:21
-    };
-  }
+  if (kind === "preview") return {width:30,height:21};
 
   if (kind === "local") {
     return mobile
@@ -819,26 +647,51 @@ function getCardDimensions(kind) {
     : {width:116,height:94};
 }
 
-function positionConnector(element,anchorX,anchorY,cardX,cardY) {
-  const connector = element.querySelector(".display-connector");
+/* 11. CHECK WHETHER A PREVIEW WOULD COVER A MAIN BILLBOARD */
 
-  if (!connector) return;
+function overlapsProminentBillboard(x,y,width,height) {
+  if (!overlayLayer || !globeContainer) return false;
 
-  const dx = anchorX - cardX;
-  const dy = anchorY - cardY;
+  const hostRect = globeContainer.getBoundingClientRect();
 
-  const length = Math.hypot(dx,dy);
-  const angle = Math.atan2(dy,dx) * 180 / Math.PI;
+  const previewRect = {
+    left:x - width / 2 - 8,
+    right:x + width / 2 + 8,
+    top:y - height / 2 - 8,
+    bottom:y + height / 2 + 8
+  };
 
-  connector.style.width = `${length}px`;
-  connector.style.transform = `rotate(${angle}deg)`;
+  const billboards = overlayLayer.querySelectorAll(
+    ".prominent-business"
+  );
+
+  for (const element of billboards) {
+    const rect = element.getBoundingClientRect();
+
+    const billboardRect = {
+      left:rect.left - hostRect.left,
+      right:rect.right - hostRect.left,
+      top:rect.top - hostRect.top,
+      bottom:rect.bottom - hostRect.top
+    };
+
+    if (rectanglesOverlap(previewRect,billboardRect,0)) {
+      return true;
+    }
+  }
+
+  return false;
 }
+
+/* 12. WORLDWIDE BILLBOARDS */
 
 function positionWorldBillboards(posts) {
   if (!overlayLayer) return;
 
   const width = globeContainer.clientWidth;
   const height = globeContainer.clientHeight;
+
+  if (!width || !height) return;
 
   const slots = getWorldSlots(width,height);
   const dimensions = getCardDimensions("world");
@@ -848,7 +701,6 @@ function positionWorldBillboards(posts) {
     if (!continent) return;
 
     const element = createDisplayElement(post,"world");
-
     const slot = slots[index];
 
     const cardX = width * slot.x;
@@ -859,52 +711,12 @@ function positionWorldBillboards(posts) {
 
     setElementPosition(element,cardX,cardY);
 
-    const anchor = getScreenPosition(
-      post.lat,
-      post.lng,
-      0.02
-    );
-
-    if (anchor) {
-      positionConnector(
-        element,
-        anchor.x,
-        anchor.y,
-        cardX,
-        cardY
-      );
-
-      const anchorElement =
-        element.querySelector(".display-anchor");
-
-      if (anchorElement) {
-        anchorElement.style.left =
-          `${anchor.x - cardX}px`;
-
-        anchorElement.style.top =
-          `${anchor.y - cardY}px`;
-      }
-    }
-
     element.dataset.continent = continent.name;
-
     overlayLayer.appendChild(element);
   });
 }
 
-/* ============================================================
-   12. LOCAL BILLBOARD ARRANGEMENT
-============================================================ */
-
-/*
-  Local cards remain associated with their true geographical
-  coordinates.
-
-  Their presentation positions are adjusted only to prevent
-  cards from covering one another.
-
-  No geographical post coordinates are modified.
-*/
+/* 13. LOCAL BILLBOARDS */
 
 function rectanglesOverlap(a,b,gap = 12) {
   return !(
@@ -916,8 +728,6 @@ function rectanglesOverlap(a,b,gap = 12) {
 }
 
 function getLocalCandidates(width,height) {
-  const candidates = [];
-
   const mobile = width <= 650;
 
   const rings = mobile
@@ -934,14 +744,12 @@ function getLocalCandidates(width,height) {
         {radius:305,count:20}
       ];
 
+  const candidates = [];
   candidates.push([0,0]);
 
   for (const ring of rings) {
     for (let i = 0; i < ring.count; i++) {
-      const angle =
-        Math.PI * 2 * i / ring.count -
-        Math.PI / 2;
-
+      const angle = Math.PI * 2 * i / ring.count - Math.PI / 2;
       candidates.push([
         Math.cos(angle) * ring.radius,
         Math.sin(angle) * ring.radius
@@ -960,40 +768,17 @@ function positionLocalBillboards(posts) {
 
   const dimensions = getCardDimensions("local");
   const candidates = getLocalCandidates(width,height);
-
   const pov = globeInstance.pointOfView();
   const placed = [];
 
   const items = posts.map(post => {
-    const anchor = getScreenPosition(
-      post.lat,
-      post.lng,
-      0.02
-    );
-
-    if (!anchor) return null;
-
-    return {
-      post,
-      anchor
-    };
+    const anchor = getScreenPosition(post.lat,post.lng,0.02);
+    return anchor ? {post,anchor} : null;
   }).filter(Boolean);
 
   items.sort((a,b) => {
-    const da = distanceBetween(
-      pov.lat,
-      pov.lng,
-      a.post.lat,
-      a.post.lng
-    );
-
-    const db = distanceBetween(
-      pov.lat,
-      pov.lng,
-      b.post.lat,
-      b.post.lng
-    );
-
+    const da = distanceBetween(pov.lat,pov.lng,a.post.lat,a.post.lng);
+    const db = distanceBetween(pov.lat,pov.lng,b.post.lat,b.post.lng);
     return da - db;
   });
 
@@ -1029,89 +814,39 @@ function positionLocalBillboards(posts) {
         Math.max(0,-rect.top) +
         Math.max(0,rect.bottom - height);
 
-      const score =
-        Math.hypot(dx,dy) +
-        outside * 5;
+      const score = Math.hypot(dx,dy) + outside * 5;
 
       if (score < bestScore) {
         bestScore = score;
-
-        best = {
-          x:cardX,
-          y:cardY,
-          rect,
-          anchor:item.anchor
-        };
+        best = {x:cardX,y:cardY,rect};
       }
     }
 
     if (!best) continue;
 
-    const element = createDisplayElement(
-      item.post,
-      "local"
-    );
+    const element = createDisplayElement(item.post,"local");
 
     element.style.width = `${dimensions.width}px`;
     element.style.height = `${dimensions.height}px`;
 
-    setElementPosition(
-      element,
-      best.x,
-      best.y
-    );
-
-    positionConnector(
-      element,
-      best.anchor.x,
-      best.anchor.y,
-      best.x,
-      best.y
-    );
-
-    const anchorElement =
-      element.querySelector(".display-anchor");
-
-    if (anchorElement) {
-      anchorElement.style.left =
-        `${best.anchor.x - best.x}px`;
-
-      anchorElement.style.top =
-        `${best.anchor.y - best.y}px`;
-    }
+    setElementPosition(element,best.x,best.y);
 
     overlayLayer.appendChild(element);
-
-    placed.push({
-      rect:best.rect
-    });
+    placed.push({rect:best.rect});
   }
 }
 
-/* ============================================================
-   13. SMALL GEOGRAPHICAL IMAGE PREVIEWS
-============================================================ */
-
-/*
-  At worldwide distance, the globe uses lightweight points
-  for the 2,000 posts.
-
-  When the visitor zooms in, a limited number of small image
-  previews appear at their actual geographical positions.
-
-  They are always behind prominent billboards and cannot
-  open the showroom.
-*/
+/* 14. SMALL GEOGRAPHICAL BACKGROUND PREVIEWS */
 
 function positionBackgroundPreviews(candidates,pov) {
   if (!overlayLayer) return;
 
   const width = globeContainer.clientWidth;
   const height = globeContainer.clientHeight;
-
   const dimensions = getCardDimensions("preview");
 
   let count = 0;
+  const previewPositions = [];
 
   for (const item of candidates) {
     if (count >= LOCAL_PREVIEW_LIMIT) break;
@@ -1120,20 +855,9 @@ function positionBackgroundPreviews(candidates,pov) {
 
     if (prominentIds.has(post.id)) continue;
 
-    if (!isOnVisibleHemisphere(
-      post.lat,
-      post.lng,
-      pov
-    )) {
-      continue;
-    }
+    if (!isOnVisibleHemisphere(post.lat,post.lng,pov)) continue;
 
-    const screen = getScreenPosition(
-      post.lat,
-      post.lng,
-      0.012
-    );
-
+    const screen = getScreenPosition(post.lat,post.lng,0.012);
     if (!screen) continue;
 
     if (
@@ -1141,37 +865,64 @@ function positionBackgroundPreviews(candidates,pov) {
       screen.x > width + 30 ||
       screen.y < -30 ||
       screen.y > height + 30
-    ) {
-      continue;
-    }
+    ) continue;
 
-    const element = createDisplayElement(
-      post,
-      "preview"
+    /* Never place a small preview over a featured billboard. */
+
+    if (
+      overlapsProminentBillboard(
+        screen.x,
+        screen.y,
+        dimensions.width,
+        dimensions.height
+      )
+    ) continue;
+
+    /* Keep previews from piling up on the same screen position. */
+
+    const tooClose = previewPositions.some(position =>
+      Math.hypot(
+        position.x - screen.x,
+        position.y - screen.y
+      ) < 25
     );
+
+    if (tooClose) continue;
+
+    const element = createDisplayElement(post,"preview");
 
     element.style.width = `${dimensions.width}px`;
     element.style.height = `${dimensions.height}px`;
 
-    setElementPosition(
-      element,
-      screen.x,
-      screen.y
-    );
-
+    setElementPosition(element,screen.x,screen.y);
     overlayLayer.appendChild(element);
+
+    previewPositions.push(screen);
     count++;
   }
 }
 
-/* ============================================================
-   14. SHOWROOM STYLES
-============================================================ */
+/* 15. BACKGROUND CANDIDATES FOR WORLD VIEW */
+
+function getWorldBackgroundCandidates(pov) {
+  return allPosts
+    .map(post => ({
+      post,
+      distance:distanceBetween(
+        pov.lat,
+        pov.lng,
+        post.lat,
+        post.lng
+      )
+    }))
+    .filter(item => item.distance < 88)
+    .sort((a,b) => a.distance - b.distance);
+}
+
+/* 16. SHOWROOM STYLES */
 
 function addShowroomStyles() {
-  if (document.getElementById("linkshop-showroom-styles")) {
-    return;
-  }
+  if (document.getElementById("linkshop-showroom-styles")) return;
 
   const style = document.createElement("style");
   style.id = "linkshop-showroom-styles";
@@ -1297,15 +1048,10 @@ function addShowroomStyles() {
   document.head.appendChild(style);
 }
 
-/* ============================================================
-   15. SHOWROOM CREATION
-============================================================ */
+/* 17. SHOWROOM CREATION */
 
 function createShowroom() {
-  let showroom = document.getElementById(
-    "linkshop-showroom"
-  );
-
+  let showroom = document.getElementById("linkshop-showroom");
   if (showroom) return showroom;
 
   showroom = document.createElement("section");
@@ -1345,30 +1091,18 @@ function createShowroom() {
   close.addEventListener("click",closeShowroom);
 
   minimize.addEventListener("click",() => {
-    const minimized = showroom.classList.toggle(
-      "minimized"
-    );
-
-    minimize.textContent = minimized
-      ? "Expand"
-      : "Minimize";
+    const minimized = showroom.classList.toggle("minimized");
+    minimize.textContent = minimized ? "Expand" : "Minimize";
   });
 
   return showroom;
 }
 
-/* ============================================================
-   16. OPEN A BUSINESS SHOWROOM
-============================================================ */
+/* 18. OPEN A BUSINESS SHOWROOM */
 
 function openPost(post) {
-  if (!post || !prominentIds.has(post.id)) {
-    return;
-  }
-
-  if (post.isContinentPlaceholder) {
-    return;
-  }
+  if (!post || !prominentIds.has(post.id)) return;
+  if (post.isContinentPlaceholder) return;
 
   activePost = post;
   isShowroomOpen = true;
@@ -1378,42 +1112,29 @@ function openPost(post) {
   showroom.classList.add("open");
   showroom.classList.remove("minimized");
 
-  showroom.querySelector(
-    "#ls-minimize"
-  ).textContent = "Minimize";
+  showroom.querySelector("#ls-minimize").textContent = "Minimize";
+  showroom.querySelector("#ls-showroom-title").textContent = post.name;
 
-  showroom.querySelector(
-    "#ls-showroom-title"
-  ).textContent = post.name;
-
-  const body = showroom.querySelector(
-    "#ls-showroom-body"
-  );
-
+  const body = showroom.querySelector("#ls-showroom-body");
   body.replaceChildren();
 
   const info = document.createElement("div");
   info.className = "ls-showroom-info";
 
   const type = document.createElement("p");
-  type.textContent =
-    `${post.type} · ${post.category}`;
+  type.textContent = `${post.type} · ${post.category}`;
 
   const heading = document.createElement("h2");
   heading.textContent = post.name;
 
   const location = document.createElement("p");
-  location.textContent = [
-    post.city,
-    post.country
-  ].filter(Boolean).join(", ");
+  location.textContent = [post.city,post.country].filter(Boolean).join(", ");
 
   const description = document.createElement("p");
   description.textContent = post.description;
 
   const account = document.createElement("p");
-  account.textContent =
-    `Business profile: ${post.demoAccount}`;
+  account.textContent = `Business profile: ${post.demoAccount}`;
 
   const saveButton = document.createElement("button");
   saveButton.type = "button";
@@ -1435,21 +1156,11 @@ function openPost(post) {
       saveButton.textContent = "Saved";
       saveButton.classList.add("saved");
     } catch(error) {
-      console.warn(
-        "Could not save this display.",
-        error
-      );
+      console.warn("Could not save this display.",error);
     }
   });
 
-  info.append(
-    type,
-    heading,
-    location,
-    description,
-    account,
-    saveButton
-  );
+  info.append(type,heading,location,description,account,saveButton);
 
   const image = document.createElement("img");
   image.src = post.image;
@@ -1468,57 +1179,33 @@ function openPost(post) {
     : "Business display.";
 
   extra.append(coordinates,demoNote);
-
   body.append(info,image,extra);
 }
 
-/* ============================================================
-   17. CLOSE THE SHOWROOM
-============================================================ */
+/* 19. CLOSE THE SHOWROOM */
 
 function closeShowroom() {
-  const showroom = document.getElementById(
-    "linkshop-showroom"
-  );
+  const showroom = document.getElementById("linkshop-showroom");
 
   if (showroom) {
-    showroom.classList.remove(
-      "open",
-      "minimized"
-    );
+    showroom.classList.remove("open","minimized");
   }
 
   activePost = null;
   isShowroomOpen = false;
-
   lastSelection = "";
 
   updateDiscovery(true);
 }
 
-/* ============================================================
-   18. WORLD AND LOCAL DISCOVERY
-============================================================ */
+/* 20. WORLD AND LOCAL DISCOVERY */
 
 function updateDiscovery(force = false) {
-  if (
-    !globeInstance ||
-    !overlayLayer ||
-    isShowroomOpen
-  ) {
-    return;
-  }
+  if (!globeInstance || !overlayLayer || isShowroomOpen) return;
 
   const pov = globeInstance.pointOfView();
   const altitude = pov.altitude;
-
   const level = getDiscoveryLevel(altitude);
-
-  /*
-    Refresh only after meaningful camera movement.
-    This avoids rebuilding the presentation layer for
-    every tiny camera-control event.
-  */
 
   const selectionKey = [
     level,
@@ -1533,60 +1220,32 @@ function updateDiscovery(force = false) {
   }
 
   lastSelection = selectionKey;
-
   clearOverlay();
 
   let prominent = [];
   let candidates = [];
 
   if (level === "world") {
-    /*
-      WORLDWIDE:
-      Exactly seven continental featured positions.
-      Small posts are represented by lightweight globe
-      points at this distance, not thousands of HTML cards.
-    */
-
     prominent = selectWorldFeatured();
-
-    prominentIds = new Set(
-      prominent.map(post => post.id)
-    );
+    prominentIds = new Set(prominent.map(post => post.id));
 
     positionWorldBillboards(prominent);
+
+    /* Small geographical posts also appear in worldwide view. */
+
+    const worldCandidates = getWorldBackgroundCandidates(pov);
+    positionBackgroundPreviews(worldCandidates,pov);
+
   } else {
-    /*
-      LOCAL:
-      Only nearby geographical posts qualify.
-      No distant posts are imported to fill empty spaces.
-    */
+    candidates = findNearbyPosts(pov,altitude);
+    prominent = selectLocalProminentPosts(candidates);
 
-    candidates = findNearbyPosts(
-      pov,
-      altitude
-    );
-
-    prominent = selectLocalProminentPosts(
-      candidates
-    );
-
-    prominentIds = new Set(
-      prominent.map(post => post.id)
-    );
-
+    prominentIds = new Set(prominent.map(post => post.id));
     positionLocalBillboards(prominent);
 
-    /*
-      Background image previews appear only during closer
-      exploration and remain non-interactive.
-    */
+    /* Local previews remain visible as the user zooms closer. */
 
-    if (altitude <= 1.75) {
-      positionBackgroundPreviews(
-        candidates,
-        pov
-      );
-    }
+    positionBackgroundPreviews(candidates,pov);
   }
 
   if (viewLabel) {
@@ -1607,48 +1266,34 @@ function updateDiscovery(force = false) {
     "| Featured displays:",
     prominent.length,
     "| Background previews:",
-    overlayLayer.querySelectorAll(
-      ".background-preview"
-    ).length
+    overlayLayer.querySelectorAll(".background-preview").length
   );
 }
 
-/* ============================================================
-   19. RESPONSIVE DISPLAY REFRESH
-============================================================ */
+/* 21. RESPONSIVE DISPLAY REFRESH */
 
 function scheduleDisplayLayout() {
-  if (layoutFrame) {
-    cancelAnimationFrame(layoutFrame);
-  }
+  if (layoutFrame) cancelAnimationFrame(layoutFrame);
 
   layoutFrame = requestAnimationFrame(() => {
     layoutFrame = null;
 
-    if (!globeInstance || isShowroomOpen) {
-      return;
-    }
-
-    /*
-      Recalculate the screen positions and connectors
-      without rebuilding the entire discovery selection.
-    */
+    if (!globeInstance || !overlayLayer || isShowroomOpen) return;
 
     const pov = globeInstance.pointOfView();
-
-    const level = getDiscoveryLevel(
-      pov.altitude
-    );
+    const level = getDiscoveryLevel(pov.altitude);
 
     if (level === "world") {
       const worldPosts = selectWorldFeatured();
 
       clearOverlay();
-      prominentIds = new Set(
-        worldPosts.map(post => post.id)
-      );
+      prominentIds = new Set(worldPosts.map(post => post.id));
 
       positionWorldBillboards(worldPosts);
+
+      const worldCandidates = getWorldBackgroundCandidates(pov);
+      positionBackgroundPreviews(worldCandidates,pov);
+
     } else {
       updateDiscovery(true);
     }
@@ -1665,38 +1310,31 @@ function scheduleDiscoveryUpdate() {
   },140);
 }
 
-/* ============================================================
-   20. POPULATION LIGHTS
-============================================================ */
+/* 22. POPULATION LIGHTS */
 
-const populationLights = cities.map(
-  (city,index) => ({
-    id:`POP-${index}`,
-    city:city[0],
-    country:city[1],
-    lat:city[2],
-    lng:city[3],
-    activity:index % 4 === 0 ? 1.5 : 1
-  })
-);
+const populationLights = cities.map((city,index) => ({
+  id:`POP-${index}`,
+  city:city[0],
+  country:city[1],
+  lat:city[2],
+  lng:city[3],
+  activity:index % 4 === 0 ? 1.5 : 1
+}));
 
-/* ============================================================
-   21. INITIALIZE THE GLOBE
-============================================================ */
+/* 23. INITIALIZE THE GLOBE */
 
 function createGlobe() {
-  if (
-    !globeContainer ||
-    typeof Globe !== "function"
-  ) {
-    console.error(
-      "Globe library or globe container is missing."
-    );
+  if (!globeContainer || typeof Globe !== "function") {
+    console.error("Globe library or globe container is missing.");
     return;
   }
 
   addShowroomStyles();
-  createOverlayLayer();
+
+  /*
+    Do not create the discovery overlay here.
+    Globe.gl must initialize first.
+  */
 
   globeInstance = Globe()(globeContainer)
     .globeImageUrl(
@@ -1710,11 +1348,6 @@ function createGlobe() {
     .atmosphereColor("#38bdf8")
     .atmosphereAltitude(0.18)
 
-    /*
-      The 2,000 posts are lightweight merged geographical
-      points, not 2,000 permanent HTML image elements.
-    */
-
     .pointsData(allPosts)
     .pointLat(post => post.lat)
     .pointLng(post => post.lng)
@@ -1723,25 +1356,13 @@ function createGlobe() {
     .pointColor(() => "#5ce5ff")
     .pointsMerge(true)
 
-    /*
-      City population rings.
-    */
-
     .ringsData(populationLights)
     .ringLat(city => city.lat)
     .ringLng(city => city.lng)
-    .ringColor(() => t =>
-      `rgba(55,215,255,${1 - t})`
-    )
-    .ringMaxRadius(city =>
-      city.activity * 2.5
-    )
+    .ringColor(() => t => `rgba(55,215,255,${1 - t})`)
+    .ringMaxRadius(city => city.activity * 2.5)
     .ringPropagationSpeed(() => 0.65)
     .ringRepeatPeriod(() => 1700)
-
-    /*
-      City names remain geographical.
-    */
 
     .labelsData(
       cities.map(city => ({
@@ -1758,52 +1379,42 @@ function createGlobe() {
     .labelColor(() => "rgba(190,235,255,.9)")
     .labelResolution(2);
 
-  const loading = globeContainer.querySelector(
-    ".globe-loading"
-  );
+  const loading = globeContainer.querySelector(".globe-loading");
+  if (loading) loading.remove();
 
-  if (loading) {
-    loading.remove();
-  }
-
-  /*
-    A higher opening altitude gives the Earth more breathing
-    room for the seven worldwide floating displays.
-  */
-
-  globeInstance.pointOfView(
-    INITIAL_VIEW,
-    0
-  );
+  globeInstance.pointOfView(INITIAL_VIEW,0);
 
   const controls = globeInstance.controls();
 
   controls.enableDamping = true;
   controls.dampingFactor = 0.025;
-
   controls.rotateSpeed = 0.075;
   controls.zoomSpeed = 0.075;
-
   controls.enablePan = false;
-
   controls.minDistance = 101;
   controls.maxDistance = 550;
 
   /*
-    No automatic globe spinning is enabled.
-    The visitor controls the globe directly.
+    Preserve manual globe movement.
+    No automatic rotation is enabled.
   */
 
-  controls.addEventListener(
-    "change",
-    scheduleDiscoveryUpdate
-  );
+  controls.addEventListener("change",scheduleDiscoveryUpdate);
+  globeInstance.onZoom(scheduleDiscoveryUpdate);
 
-  globeInstance.onZoom(
-    scheduleDiscoveryUpdate
-  );
+  /*
+    Create the overlay after Globe.gl has finished creating
+    its canvas and other internal elements.
+  */
 
-  updateDiscovery(true);
+  requestAnimationFrame(() => {
+    createOverlayLayer();
+
+    requestAnimationFrame(() => {
+      lastSelection = "";
+      updateDiscovery(true);
+    });
+  });
 
   window.addEventListener("resize",() => {
     if (!globeInstance) return;
@@ -1816,26 +1427,16 @@ function createGlobe() {
   });
 }
 
-/* ============================================================
-   22. CONTROLLED ZOOM
-============================================================ */
+/* 24. CONTROLLED ZOOM */
 
 function changeZoom(multiplier) {
-  if (
-    !globeInstance ||
-    isShowroomOpen
-  ) {
-    return;
-  }
+  if (!globeInstance || isShowroomOpen) return;
 
   const pov = globeInstance.pointOfView();
 
   const nextAltitude = Math.max(
     0.08,
-    Math.min(
-      5.5,
-      pov.altitude * multiplier
-    )
+    Math.min(5.5,pov.altitude * multiplier)
   );
 
   globeInstance.pointOfView(
@@ -1848,68 +1449,38 @@ function changeZoom(multiplier) {
   );
 }
 
-zoomInButton?.addEventListener(
-  "click",
-  () => changeZoom(0.82)
-);
+zoomInButton?.addEventListener("click",() => changeZoom(0.82));
+zoomOutButton?.addEventListener("click",() => changeZoom(1.22));
 
-zoomOutButton?.addEventListener(
-  "click",
-  () => changeZoom(1.22)
-);
+/* 25. RESET THE GLOBE */
 
-/* ============================================================
-   23. RESET THE GLOBE
-============================================================ */
+resetButton?.addEventListener("click",() => {
+  if (!globeInstance) return;
 
-resetButton?.addEventListener(
-  "click",
-  () => {
-    if (!globeInstance) return;
+  if (isShowroomOpen) closeShowroom();
 
-    if (isShowroomOpen) {
-      closeShowroom();
-    }
+  globeInstance.pointOfView(INITIAL_VIEW,850);
 
-    globeInstance.pointOfView(
-      INITIAL_VIEW,
-      850
-    );
+  setTimeout(() => {
+    lastSelection = "";
+    updateDiscovery(true);
+  },900);
+});
 
-    setTimeout(() => {
-      lastSelection = "";
-      updateDiscovery(true);
-    },900);
-  }
-);
+/* 26. EXISTING DETAIL PANEL CONTROL */
 
-/* ============================================================
-   24. EXISTING DETAIL PANEL CONTROL
-============================================================ */
+closeDetailButton?.addEventListener("click",() => {
+  if (detailPanel) detailPanel.hidden = true;
+});
 
-closeDetailButton?.addEventListener(
-  "click",
-  () => {
-    if (detailPanel) {
-      detailPanel.hidden = true;
-    }
-  }
-);
-
-/* ============================================================
-   25. START
-============================================================ */
+/* 27. START */
 
 function startLinkShop() {
   createGlobe();
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    startLinkShop,
-    {once:true}
-  );
+  document.addEventListener("DOMContentLoaded",startLinkShop,{once:true});
 } else {
   startLinkShop();
 }
