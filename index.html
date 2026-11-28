@@ -1,118 +1,151 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="Discover businesses, products and opportunities across the globe with LinkShop Online.">
+  <meta name="description" content="Explore people, photos, videos and experiences from around the world.">
   <title>Explore | LinkShop Online</title>
   <link rel="stylesheet" href="new-style.css">
+  <link rel="stylesheet" href="social-features.css">
 </head>
-
 <body>
-  <header class="site-header">
-    <a class="brand" href="#home">
-      <span>🌐</span> LinkShop <strong>Online</strong>
-    </a>
-
-    <nav class="main-nav">
-      <a class="active" href="#explore">Explore</a>
-      <a href="#shops">Shops</a>
-      <a href="#offices">Offices</a>
-      <a href="#nearby">Nearby</a>
-      <a href="#messages">Messages</a>
-      <a href="#my-plaza">My Plaza</a>
-    </nav>
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#home"><span>🌐</span> LinkShop <strong>Online</strong></a>
+    <nav class="main-nav"><a class="active" href="#explore">Explore</a></nav>
   </header>
 
   <main id="home">
+    <div id="globeScreen">
+      <section class="hero" id="explore">
+        <p class="eyebrow">EXPLORE WITHOUT BORDERS</p>
+        <h1>Explore the <span>World.</span></h1>
+        <p>Discover people, photos, videos and experiences across the globe.</p>
+      </section>
 
-    <section class="hero" id="explore">
-      <p class="eyebrow">ONE WORLDWIDE BUSINESS DESTINATION</p>
-      <h1>Explore the <span>Business World.</span></h1>
-      <p>
-        Discover businesses, products and opportunities across the globe.
-      </p>
-    </section>
-
-    <section class="world-section">
-
-      <div class="world-heading">
-        <div>
-          <p class="eyebrow">GLOBAL BUSINESS DISCOVERY</p>
-          <h2>Explore the World</h2>
+      <section class="world-section">
+        <div class="world-heading">
+          <div>
+            <p class="eyebrow">WORLDWIDE DISCOVERY</p>
+            <h2>Explore the World</h2>
+          </div>
+          <span class="world-status">
+            <i></i>
+            <span id="viewLabel">Worldwide view</span>
+          </span>
         </div>
 
-        <span class="world-status">
-          <i></i>
-          <span id="viewLabel">Worldwide view</span>
-        </span>
-      </div>
+        <div class="world-stage">
+          <div id="globeViz">
+            <div class="globe-loading">
+              <span>🌍</span>
+              <p>Preparing your world...</p>
+            </div>
+          </div>
 
-      <div class="world-stage">
-        <div id="globeViz">
-          <div class="globe-loading">
-            <span>🌍</span>
-            <p>Preparing your world...</p>
+          <div class="globe-controls">
+            <button id="zoomIn" aria-label="Zoom in">+</button>
+            <button id="zoomOut" aria-label="Zoom out">−</button>
+            <button id="resetGlobe" aria-label="Reset globe">⌂</button>
           </div>
         </div>
 
-        <div class="globe-controls">
-          <button id="zoomIn" aria-label="Zoom in">+</button>
-          <button id="zoomOut" aria-label="Zoom out">−</button>
-          <button id="resetGlobe" aria-label="Reset globe">⌂</button>
+        <div class="globe-hint">
+          Drag to rotate · Pinch to zoom · Select a display to explore
+        </div>
+
+        <section class="business-detail" id="businessDetail" hidden>
+          <button id="closeDetail" class="close-detail" aria-label="Close">×</button>
+          <div id="detailContent"></div>
+        </section>
+      </section>
+    </div>
+
+    <section id="profileScreen" class="profile-screen" hidden>
+      <div class="profile-topbar">
+        <button id="profileBack" class="profile-back" aria-label="Back to globe">←</button>
+        <h2 id="profileTitle">Public Profile</h2>
+
+        <div class="profile-actions">
+          <button id="profileMessages" aria-label="Messages" title="Messages">✉</button>
+          <button id="profileSettings" aria-label="Settings" title="Settings">⚙</button>
         </div>
       </div>
 
-      <div class="globe-hint">
-        Drag to rotate · Pinch to zoom · Select a prominent display to explore
+      <div class="profile-header">
+        <div class="profile-avatar" id="profileAvatar">
+          <span>👤</span>
+        </div>
+
+        <div class="profile-identity">
+          <h1 id="profileName">Creator</h1>
+          <p id="profileBio">Public photos, videos and experiences.</p>
+          <div class="profile-stats">
+            <span><strong id="profilePostCount">0</strong> Posts</span>
+          </div>
+        </div>
       </div>
 
-      <section class="business-detail" id="businessDetail" hidden>
-        <button
-          id="closeDetail"
-          class="close-detail"
-          aria-label="Close"
-        >×</button>
+      <div class="profile-gallery-layout">
+        <aside class="profile-thumbnail-rack" id="profileThumbnailRack">
+          <p class="profile-gallery-label">Gallery</p>
+          <div id="profileThumbnails">
+            <p class="profile-empty">No content to show.</p>
+          </div>
+        </aside>
 
-        <div id="detailContent"></div>
-      </section>
-
+        <div class="profile-main-viewer" id="profileMainViewer">
+          <div class="profile-viewer-placeholder">
+            <span>▧</span>
+            <h3>Creator gallery</h3>
+            <p>Select a thumbnail to view it here.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="other-sections" id="shops">
-      <h2>Shops</h2>
-      <p>Discover businesses displaying products around the world.</p>
-    </section>
+    <section id="searchScreen" class="search-screen" hidden>
+      <div class="search-topbar">
+        <button id="searchBack" aria-label="Back to globe">←</button>
+        <h2>Search</h2>
+      </div>
 
-    <section class="other-sections" id="offices">
-      <h2>Offices</h2>
-      <p>Explore professional services, portfolios and projects.</p>
+      <div class="search-content">
+        <input
+          type="search"
+          id="globalSearchInput"
+          placeholder="Search people, posts and places..."
+          autocomplete="off"
+        >
+        <div id="globalSearchResults">
+          <p>Discover people and content from around the world.</p>
+        </div>
+      </div>
     </section>
-
-    <section class="other-sections" id="nearby">
-      <h2>Nearby Businesses</h2>
-      <p>Discover businesses around a selected location.</p>
-    </section>
-
-    <section class="other-sections" id="messages">
-      <h2>Messages</h2>
-      <p>Connect and communicate with businesses.</p>
-    </section>
-
-    <section class="other-sections" id="my-plaza">
-      <h2>My Plaza</h2>
-      <p>Manage your business space and showroom.</p>
-    </section>
-
   </main>
 
-  <footer>
-    © 2026 LinkShop Online
-  </footer>
+  <nav class="bottom-navigation" id="bottomNavigation" aria-label="Main navigation">
+    <button id="navExplore" class="bottom-nav-item active" aria-label="Explore">
+      <span class="bottom-nav-icon">🌍</span>
+      <span>Explore</span>
+    </button>
+
+    <button id="navSearch" class="bottom-nav-item" aria-label="Search">
+      <span class="bottom-nav-icon">⌕</span>
+      <span>Search</span>
+    </button>
+
+    <button id="navProfile" class="bottom-nav-item" aria-label="Profile">
+      <span class="bottom-nav-icon">👤</span>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <footer id="siteFooter">© 2026 LinkShop Online</footer>
 
   <script src="https://unpkg.com/globe.gl"></script>
   <script src="script.js"></script>
-
+  <script src="social-features.js"></script>
 </body>
 </html>
