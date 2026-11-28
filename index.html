@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="WORLDVIEW — Discover and explore the world.">
+  <meta name="description" content="WORLDVIEW — Don't scroll through the world. Explore it.">
   <title>WORLDVIEW</title>
   <link rel="stylesheet" href="new-style.css">
 </head>
@@ -14,7 +14,7 @@
 
   <main id="home">
 
-    <!-- MAIN GLOBE / EXPLORE -->
+    <!-- 1. EXPLORE / GLOBE -->
     <div id="globeScreen">
 
       <section class="world-section">
@@ -60,8 +60,7 @@
       </section>
     </div>
 
-
-    <!-- PERSONAL SKY VIEW -->
+    <!-- 2. PERSONAL SKY VIEW -->
     <section id="skyViewScreen" class="sky-view-screen" hidden>
 
       <div class="sky-view-topbar">
@@ -128,12 +127,11 @@
 
     </section>
 
-
-    <!-- PUBLIC CREATOR PROFILE -->
+    <!-- 3. PUBLIC CREATOR PROFILE -->
     <section id="profileScreen" class="profile-screen" hidden>
 
       <div class="profile-topbar">
-        <button id="profileBack" class="profile-back" aria-label="Back to globe">←</button>
+        <button id="profileBack" class="profile-back" aria-label="Back">←</button>
 
         <h2 id="profileTitle">Public Profile</h2>
 
@@ -180,8 +178,7 @@
 
     </section>
 
-
-    <!-- SEARCH -->
+    <!-- 4. SEARCH -->
     <section id="searchScreen" class="search-screen" hidden>
 
       <div class="search-topbar">
@@ -206,8 +203,247 @@
 
     </section>
 
-  </main>
+    <!-- 5. MESSAGES -->
+    <section id="messagesScreen" class="messages-screen" hidden>
 
+      <div class="messages-topbar">
+        <button id="messagesBack" aria-label="Back">←</button>
+        <h2>Messages</h2>
+        <button id="newMessageButton" aria-label="New message">＋</button>
+      </div>
+
+      <div id="messagesListView">
+
+        <div class="messages-search">
+          <input
+            type="search"
+            id="messagesSearchInput"
+            placeholder="Search conversations..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div id="conversationsList">
+          <div class="messages-empty">
+            <span>✉</span>
+            <h3>Your conversations</h3>
+            <p>Your messages will appear here.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div id="activeChatView" hidden>
+
+        <div class="active-chat-header">
+          <button id="chatBackToList" aria-label="Back to conversations">←</button>
+
+          <div class="chat-contact-avatar" id="chatContactAvatar">👤</div>
+
+          <div class="chat-contact-info">
+            <strong id="chatContactName">Contact</strong>
+            <span id="chatContactStatus">WORLDVIEW</span>
+          </div>
+
+          <button id="chatMoreButton" aria-label="More chat options">⋮</button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+          <p class="chat-start-note">Your conversation starts here.</p>
+        </div>
+
+        <form id="messageForm" class="message-composer">
+
+          <button type="button" id="messageAttachmentButton" aria-label="Attach media">＋</button>
+
+          <input
+            type="text"
+            id="messageInput"
+            placeholder="Write a message..."
+            autocomplete="off"
+          >
+
+          <button type="submit" id="sendMessageButton" aria-label="Send message">➤</button>
+
+        </form>
+
+      </div>
+
+      <div id="newMessageView" hidden>
+
+        <div class="new-message-header">
+          <button id="newMessageBack" aria-label="Back">←</button>
+          <h3>New Message</h3>
+        </div>
+
+        <input
+          type="search"
+          id="newMessageSearch"
+          placeholder="Find a person..."
+          autocomplete="off"
+        >
+
+        <div id="newMessageResults"></div>
+
+      </div>
+
+    </section>
+
+    <!-- 6. SETTINGS -->
+    <section id="settingsScreen" class="settings-screen" hidden>
+
+      <div class="settings-topbar">
+        <button id="settingsBack" aria-label="Back">←</button>
+        <h2>Settings</h2>
+      </div>
+
+      <div class="settings-profile-summary">
+        <div id="settingsAvatar">👤</div>
+
+        <div>
+          <strong id="settingsProfileName">Your Space</strong>
+          <p id="settingsProfileUsername">@username</p>
+        </div>
+      </div>
+
+      <div class="settings-section">
+
+        <h3>Account</h3>
+
+        <button class="settings-item" data-setting="account">
+          <span class="settings-item-icon">👤</span>
+          <span>
+            <strong>Account information</strong>
+            <small>Manage your account details</small>
+          </span>
+          <span>›</span>
+        </button>
+
+        <button class="settings-item" data-setting="edit-profile">
+          <span class="settings-item-icon">✏️</span>
+          <span>
+            <strong>Edit profile</strong>
+            <small>Change your name, picture and bio</small>
+          </span>
+          <span>›</span>
+        </button>
+
+        <button class="settings-item" data-setting="password">
+          <span class="settings-item-icon">🔐</span>
+          <span>
+            <strong>Password and security</strong>
+            <small>Protect your account</small>
+          </span>
+          <span>›</span>
+        </button>
+
+      </div>
+
+      <div class="settings-section">
+
+        <h3>Privacy</h3>
+
+        <button class="settings-item" data-setting="privacy">
+          <span class="settings-item-icon">🛡️</span>
+          <span>
+            <strong>Privacy settings</strong>
+            <small>Control who can see your content</small>
+          </span>
+          <span>›</span>
+        </button>
+
+        <button class="settings-item" data-setting="blocked">
+          <span class="settings-item-icon">🚫</span>
+          <span>
+            <strong>Blocked accounts</strong>
+            <small>Manage blocked people</small>
+          </span>
+          <span>›</span>
+        </button>
+
+      </div>
+
+      <div class="settings-section">
+
+        <h3>Notifications</h3>
+
+        <button class="settings-item" data-setting="notifications">
+          <span class="settings-item-icon">🔔</span>
+          <span>
+            <strong>Notifications</strong>
+            <small>Manage your alerts and updates</small>
+          </span>
+          <span>›</span>
+        </button>
+
+      </div>
+
+      <div class="settings-section">
+
+        <h3>Preferences</h3>
+
+        <button class="settings-item" data-setting="language">
+          <span class="settings-item-icon">🌐</span>
+          <span>
+            <strong>Language</strong>
+            <small>Choose your preferred language</small>
+          </span>
+          <span>›</span>
+        </button>
+
+        <button class="settings-item" data-setting="appearance">
+          <span class="settings-item-icon">🎨</span>
+          <span>
+            <strong>Appearance</strong>
+            <small>Manage display preferences</small>
+          </span>
+          <span>›</span>
+        </button>
+
+      </div>
+
+      <div class="settings-section">
+
+        <h3>About</h3>
+
+        <button class="settings-item" data-setting="help">
+          <span class="settings-item-icon">❓</span>
+          <span>
+            <strong>Help and support</strong>
+            <small>Get help using WORLDVIEW</small>
+          </span>
+          <span>›</span>
+        </button>
+
+        <button class="settings-item" data-setting="about">
+          <span class="settings-item-icon">🌍</span>
+          <span>
+            <strong>About WORLDVIEW</strong>
+            <small>Discover the world</small>
+          </span>
+          <span>›</span>
+        </button>
+
+      </div>
+
+      <div id="settingsDetailView" hidden>
+
+        <div class="settings-detail-header">
+          <button id="settingsDetailBack" aria-label="Back to settings">←</button>
+          <h3 id="settingsDetailTitle">Settings</h3>
+        </div>
+
+        <div id="settingsDetailContent"></div>
+
+      </div>
+
+      <button id="logoutButton" class="logout-button">
+        Log out
+      </button>
+
+    </section>
+
+  </main>
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-navigation" id="bottomNavigation" aria-label="Main navigation">
@@ -234,8 +470,10 @@
 
   </nav>
 
-
+  <!-- GLOBE ENGINE -->
   <script src="https://unpkg.com/globe.gl"></script>
+
+  <!-- WORLDVIEW APPLICATION -->
   <script src="script.js"></script>
 
 </body>
