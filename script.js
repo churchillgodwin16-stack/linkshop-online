@@ -2927,3 +2927,517 @@ if (document.readyState === "loading") {
   }
 
 })();
+
+/* =====================================================
+   WORLDVIEW STAGE 1
+   ACTIVE PROFILES + ARTIFICIAL TEST ACCOUNTS
+
+   Additive extension.
+   Does not replace the globe or discovery engine.
+===================================================== */
+
+(function () {
+  "use strict";
+
+  if (window.WORLDVIEW_STAGE1_LOADED) return;
+  window.WORLDVIEW_STAGE1_LOADED = true;
+
+  const $ = id => document.getElementById(id);
+
+  const photo = id =>
+    "https://images.unsplash.com/" + id +
+    "?auto=format&fit=crop&w=1000&q=85";
+
+  /* ---------- ARTIFICIAL TEST ACCOUNTS ---------- */
+
+  const accounts = [
+    {
+      name: "Amara Johnson",
+      username: "@amarajohnson",
+      location: "Lagos, Nigeria",
+      bio: "Exploring beautiful places, fashion, food and everyday life.",
+      avatar: photo("photo-1534528741775-53994a69daeb"),
+      images: [
+        "photo-1534528741775-53994a69daeb",
+        "photo-1524504388940-b1c1722653e1",
+        "photo-1529139574466-a303027c1d8b"
+      ],
+      captions: [
+        "A beautiful day and a fresh perspective.",
+        "Enjoying the little moments.",
+        "Fashion is a way of expressing yourself."
+      ]
+    },
+    {
+      name: "David Williams",
+      username: "@davidwilliams",
+      location: "Abuja, Nigeria",
+      bio: "Technology, travel, photography and new discoveries.",
+      avatar: photo("photo-1500648767791-00dcc994a43e"),
+      images: [
+        "photo-1500648767791-00dcc994a43e",
+        "photo-1519389950473-47ba0277781c",
+        "photo-1497366754035-f200968a6e72"
+      ],
+      captions: [
+        "Building ideas and exploring possibilities.",
+        "Technology connects the world.",
+        "A productive day at work."
+      ]
+    },
+    {
+      name: "Sophia Martinez",
+      username: "@sophiamartinez",
+      location: "Madrid, Spain",
+      bio: "Travel lover. Sharing places, people and memorable experiences.",
+      avatar: photo("photo-1531123897727-8f129e1688ce"),
+      images: [
+        "photo-1531123897727-8f129e1688ce",
+        "photo-1500530855697-b586d89ba3ee",
+        "photo-1470770841072-f978cf4d019e"
+      ],
+      captions: [
+        "A little adventure makes every day better.",
+        "Discovering beautiful destinations.",
+        "Nature always has something to teach us."
+      ]
+    },
+    {
+      name: "Michael Chen",
+      username: "@michaelchen",
+      location: "Singapore",
+      bio: "Architecture, design, city life and creative inspiration.",
+      avatar: photo("photo-1506794778202-cad84cf45f1d"),
+      images: [
+        "photo-1506794778202-cad84cf45f1d",
+        "photo-1486406146926-c627a92ad1ab",
+        "photo-1511818966892-d7d671e672a2"
+      ],
+      captions: [
+        "Looking at the city from a different angle.",
+        "Great architecture inspires great ideas.",
+        "Design is everywhere."
+      ]
+    },
+    {
+      name: "Grace Okafor",
+      username: "@graceokafor",
+      location: "Enugu, Nigeria",
+      bio: "Food, culture, lifestyle and beautiful everyday moments.",
+      avatar: photo("photo-1544005313-94ddf0286df2"),
+      images: [
+        "photo-1544005313-94ddf0286df2",
+        "photo-1547592180-85f173990554",
+        "photo-1512621776951-a57141f2eefd"
+      ],
+      captions: [
+        "Good food brings people together.",
+        "A taste of something wonderful.",
+        "Fresh food and a happy afternoon."
+      ]
+    },
+    {
+      name: "Daniel Brown",
+      username: "@danielbrown",
+      location: "London, United Kingdom",
+      bio: "Sports, fitness, travel and outdoor adventures.",
+      avatar: photo("photo-1507003211169-0a1dd7228f2d"),
+      images: [
+        "photo-1507003211169-0a1dd7228f2d",
+        "photo-1530549387789-4c1017266635",
+        "photo-1552674605-db6ffd4facb5"
+      ],
+      captions: [
+        "Keep moving and keep improving.",
+        "Fitness is a lifestyle.",
+        "Another day, another challenge."
+      ]
+    },
+    {
+      name: "Fatima Bello",
+      username: "@fatimabello",
+      location: "Kano, Nigeria",
+      bio: "Culture, beautiful places, fashion and community.",
+      avatar: photo("photo-1534528741775-53994a69daeb"),
+      images: [
+        "photo-1534528741775-53994a69daeb",
+        "photo-1515886657613-9f3515b0c78f",
+        "photo-1490481651871-ab68de25d43d"
+      ],
+      captions: [
+        "Celebrating beauty and culture.",
+        "Every place has its own story.",
+        "Simple style, beautiful moments."
+      ]
+    },
+    {
+      name: "Oliver Smith",
+      username: "@oliversmith",
+      location: "Sydney, Australia",
+      bio: "Ocean views, travel, photography and outdoor living.",
+      avatar: photo("photo-1506794778202-cad84cf45f1d"),
+      images: [
+        "photo-1506794778202-cad84cf45f1d",
+        "photo-1500375592092-40eb2168fd21",
+        "photo-1473116763249-2faaef81ccda"
+      ],
+      captions: [
+        "The ocean always feels like home.",
+        "A beautiful view worth remembering.",
+        "Exploring somewhere new."
+      ]
+    },
+    {
+      name: "Isabella Rossi",
+      username: "@isabellarossi",
+      location: "Rome, Italy",
+      bio: "Art, photography, fashion and the beauty of everyday life.",
+      avatar: photo("photo-1524250502761-1ac6f2e30d43"),
+      images: [
+        "photo-1524250502761-1ac6f2e30d43",
+        "photo-1490750967868-88aa4486c946",
+        "photo-1515886657613-9f3515b0c78f"
+      ],
+      captions: [
+        "Finding inspiration in everyday life.",
+        "A little colour makes a difference.",
+        "Art is all around us."
+      ]
+    },
+    {
+      name: "Samuel Adeyemi",
+      username: "@samueladeyemi",
+      location: "Ibadan, Nigeria",
+      bio: "Business, creativity, local discoveries and entrepreneurship.",
+      avatar: photo("photo-1500648767791-00dcc994a43e"),
+      images: [
+        "photo-1500648767791-00dcc994a43e",
+        "photo-1497366216548-37526070297c",
+        "photo-1497366811353-6870744d04b2"
+      ],
+      captions: [
+        "Every big idea begins somewhere.",
+        "Building something meaningful.",
+        "Work hard and keep learning."
+      ]
+    }
+  ];
+
+  const testAccounts = accounts.map((account, accountIndex) => ({
+    ...account,
+    id: "wv-test-account-" + accountIndex,
+    isArtificial: true,
+    posts: account.images.map((image, index) => ({
+      id: "wv-test-post-" + accountIndex + "-" + index,
+      demoAccount: account.username,
+      image: photo(image),
+      caption: account.captions[index],
+      city: account.location.split(",")[0],
+      country: account.location.split(",").slice(1).join(",").trim(),
+      category: "Community",
+      description: account.captions[index],
+      type: "Photo",
+      isDemo: true
+    }))
+  }));
+
+  window.WORLDVIEW_TEST_ACCOUNTS = testAccounts;
+
+  /* ---------- PROFILE NAVIGATION ---------- */
+
+  function showProfileScreen() {
+    const globe = $("globeScreen");
+    const profile = $("profileScreen");
+    const search = $("searchScreen");
+
+    [globe, profile, search].forEach(screen => {
+      if (!screen) return;
+      screen.hidden = true;
+      screen.style.display = "none";
+    });
+
+    if (profile) {
+      profile.hidden = false;
+      profile.style.display = "block";
+    }
+
+    const navigation = $("bottomNavigation");
+    if (navigation) navigation.style.display = "";
+  }
+
+  function showExploreScreen() {
+    const globe = $("globeScreen");
+    const profile = $("profileScreen");
+    const search = $("searchScreen");
+
+    [profile, search].forEach(screen => {
+      if (!screen) return;
+      screen.hidden = true;
+      screen.style.display = "none";
+    });
+
+    if (globe) {
+      globe.hidden = false;
+      globe.style.display = "block";
+    }
+
+    if (typeof updateDiscovery === "function") {
+      try {
+        updateDiscovery(true);
+      } catch (error) {
+        console.warn("WORLDVIEW:", error);
+      }
+    }
+  }
+
+  /* ---------- PROFILE CONTENT ---------- */
+
+  function renderProfile(account) {
+    const screen = $("profileScreen");
+    if (!screen) {
+      console.error("WORLDVIEW: profileScreen was not found.");
+      return;
+    }
+
+    showProfileScreen();
+
+    let content = $("worldviewProfileContent");
+
+    if (!content) {
+      content = document.createElement("div");
+      content.id = "worldviewProfileContent";
+      screen.appendChild(content);
+    }
+
+    const posts = account.posts || [];
+
+    content.innerHTML = `
+      <div class="wv1-top">
+        <button class="wv1-button" id="wv1Back">← Explore</button>
+        <strong>WORLDVIEW PROFILE</strong>
+        <span></span>
+      </div>
+
+      <div class="wv1-heading">
+        <img class="wv1-avatar" src="${account.avatar}" alt="Profile photo">
+        <div>
+          <h2>${escapeText(account.name)}</h2>
+          <p>${escapeText(account.username)}</p>
+          <p>${escapeText(account.location)}</p>
+        </div>
+      </div>
+
+      <div class="wv1-bio">${escapeText(account.bio)}</div>
+
+      <div class="wv1-stats">
+        <div class="wv1-stat">
+          <strong>${posts.length}</strong>
+          <span>Posts</span>
+        </div>
+        <div class="wv1-stat">
+          <strong>${account.followers || 1250}</strong>
+          <span>Followers</span>
+        </div>
+        <div class="wv1-stat">
+          <strong>${account.following || 320}</strong>
+          <span>Following</span>
+        </div>
+      </div>
+
+      <div class="wv1-section-title">Posts</div>
+
+      <div class="wv1-post-grid" id="wv1PostGrid"></div>
+
+      <div class="wv1-viewer" id="wv1Viewer">
+        <div class="wv1-empty">Select a post to view it.</div>
+      </div>
+
+      ${account.isPersonal ? `
+        <div class="wv1-section-title">Artificial accounts — testing</div>
+        <div class="wv1-account-list" id="wv1AccountList"></div>
+      ` : ""}
+    `;
+
+    const grid = $("wv1PostGrid");
+    const viewer = $("wv1Viewer");
+
+    function selectPost(index) {
+      const post = posts[index];
+      if (!post) return;
+
+      viewer.innerHTML = `
+        <img src="${post.image}" alt="Selected WORLDVIEW post">
+        <div class="wv1-caption">
+          ${escapeText(post.caption || post.description || "")}
+          <div style="margin-top:7px;color:#9fb2d0">
+            ${escapeText(post.city || "")}
+            ${post.country ? " · " + escapeText(post.country) : ""}
+          </div>
+        </div>
+      `;
+
+      grid.querySelectorAll(".wv1-post").forEach((item, i) => {
+        item.style.outline = i === index
+          ? "2px solid #9bbcff"
+          : "none";
+      });
+    }
+
+    posts.forEach((post, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "wv1-post";
+      button.setAttribute("aria-label", "View post " + (index + 1));
+
+      const img = document.createElement("img");
+      img.src = post.image;
+      img.alt = post.caption || "WORLDVIEW post";
+
+      button.appendChild(img);
+      button.addEventListener("click", () => selectPost(index));
+      grid.appendChild(button);
+    });
+
+    if (posts.length) {
+      selectPost(0);
+    } else {
+      viewer.innerHTML = `<div class="wv1-empty">No posts yet.</div>`;
+    }
+
+    $("wv1Back").addEventListener("click", showExploreScreen);
+
+    /* Show the artificial account directory on My Profile. */
+
+    if (account.isPersonal) {
+      const list = $("wv1AccountList");
+
+      testAccounts.forEach(testAccount => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "wv1-account";
+
+        button.innerHTML = `
+          <img src="${testAccount.avatar}" alt="">
+          <span>
+            <strong>${escapeText(testAccount.name)}</strong>
+            <small>${escapeText(testAccount.location)}</small>
+          </span>
+        `;
+
+        button.addEventListener("click", () => {
+          renderProfile(testAccount);
+        });
+
+        list.appendChild(button);
+      });
+    }
+
+    screen.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+
+  function escapeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[char]);
+  }
+
+  /* ---------- MY PERSONAL PROFILE ---------- */
+
+  function openMyProfile() {
+    renderProfile({
+      name: "My WORLDVIEW",
+      username: "@myworldview",
+      location: "Your location",
+      bio: "Your personal space to share photographs, videos, experiences and moments from around the world.",
+      avatar: photo("photo-1534528741775-53994a69daeb"),
+      posts: [],
+      followers: 0,
+      following: 0,
+      isPersonal: true
+    });
+  }
+
+  /* ---------- OPEN A CREATOR'S PROFILE ---------- */
+
+  function openCreator(post) {
+    if (!post) return;
+
+    const creator = String(post.demoAccount || "");
+
+    const artificial = testAccounts.find(account =>
+      account.username === creator ||
+      account.username === "@" + creator.replace(/^@/, "")
+    );
+
+    if (artificial) {
+      renderProfile(artificial);
+      return;
+    }
+
+    const creatorPosts = Array.isArray(allPosts)
+      ? allPosts.filter(item =>
+          item.demoAccount === post.demoAccount && item.image
+        )
+      : [post];
+
+    renderProfile({
+      name: creator.replace(/^@/, "") || "WORLDVIEW Member",
+      username: creator.startsWith("@") ? creator : "@" + creator,
+      location: [post.city, post.country].filter(Boolean).join(", "),
+      bio: "Public posts shared on WORLDVIEW.",
+      avatar: post.image || photo("photo-1500648767791-00dcc994a43e"),
+      posts: creatorPosts.map(item => ({
+        image: item.image,
+        caption: item.caption || item.description || item.category,
+        city: item.city,
+        country: item.country
+      }))
+    });
+  }
+
+  /* ---------- CONNECT TO EXISTING NAVIGATION ---------- */
+
+  function connectNavigation() {
+    const profileButton = $("navProfile");
+
+    if (profileButton && !profileButton.dataset.wv1Connected) {
+      profileButton.dataset.wv1Connected = "true";
+      profileButton.addEventListener("click", openMyProfile);
+    }
+  }
+
+  /* Override the existing creator-profile opening function.
+     The original globe and post-generation functions remain untouched. */
+
+  if (typeof openPost === "function") {
+    openPost = function (post) {
+      openCreator(post);
+    };
+  }
+
+  /* ---------- START ---------- */
+
+  function startStage1() {
+    connectNavigation();
+
+    console.log(
+      "WORLDVIEW Stage 1 ready:",
+      testAccounts.length,
+      "artificial accounts created."
+    );
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startStage1, {
+      once: true
+    });
+  } else {
+    startStage1();
+  }
+
+})();

@@ -1158,3 +1158,214 @@ body {
     animation: none;
   }
 }
+
+/* ==========================================
+   WORLDVIEW STAGE 1 — ACTIVE PROFILES
+   Additive styles. Preserve existing design.
+========================================== */
+
+#worldviewProfileContent {
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 22px 16px 110px;
+  box-sizing: border-box;
+  color: #fff;
+}
+
+.wv1-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.wv1-button {
+  padding: 10px 15px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  color: #fff;
+  background: #ffffff12;
+  cursor: pointer;
+}
+
+.wv1-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.wv1-avatar {
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #9bbcff;
+  background: #243653;
+}
+
+.wv1-heading h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.wv1-heading p {
+  margin: 0;
+  color: #bdcbe0;
+  font-size: 13px;
+}
+
+.wv1-bio {
+  color: #d5dfef;
+  line-height: 1.6;
+  margin: 15px 0;
+}
+
+.wv1-stats {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 15px 0;
+  border-top: 1px solid #ffffff20;
+  border-bottom: 1px solid #ffffff20;
+  margin-bottom: 22px;
+}
+
+.wv1-stat strong {
+  display: block;
+  font-size: 17px;
+}
+
+.wv1-stat span {
+  font-size: 12px;
+  color: #aebed6;
+}
+
+.wv1-section-title {
+  margin: 25px 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.wv1-post-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wv1-post {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 11px;
+  border: 1px solid #ffffff20;
+  background: #101b30;
+  cursor: pointer;
+}
+
+.wv1-post img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform .25s ease;
+}
+
+.wv1-post:active img {
+  transform: scale(1.04);
+}
+
+.wv1-viewer {
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #050b16;
+  border: 1px solid #ffffff25;
+}
+
+.wv1-viewer img {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+}
+
+.wv1-caption {
+  padding: 13px;
+  color: #e0e8f7;
+  line-height: 1.5;
+  background: #0b1629;
+}
+
+.wv1-account-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wv1-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #ffffff20;
+  border-radius: 13px;
+  background: #ffffff0c;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.wv1-account img {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.wv1-account strong,
+.wv1-account small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wv1-account small {
+  color: #aebed6;
+  margin-top: 4px;
+}
+
+.wv1-empty {
+  padding: 25px;
+  text-align: center;
+  color: #bdcbe0;
+}
+
+@media (max-width: 520px) {
+  #worldviewProfileContent {
+    padding: 18px 12px 105px;
+  }
+
+  .wv1-avatar {
+    width: 68px;
+    height: 68px;
+    flex-basis: 68px;
+  }
+
+  .wv1-post-grid {
+    gap: 5px;
+  }
+
+  .wv1-account-list {
+    grid-template-columns: 1fr;
+  }
+
+  .wv1-stats {
+    gap: 17px;
+  }
+}
