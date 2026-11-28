@@ -2626,3 +2626,304 @@ if (document.readyState === "loading") {
   }
 
 })();
+
+/* ============================================================
+   WORLDVIEW — FINAL DISCOVERY DISPLAY CORRECTIONS
+   Paste this entire block at the VERY END of script.js.
+   Preserves the existing globe and social integration.
+============================================================ */
+
+(function () {
+  "use strict";
+
+  /* 1. IMPROVE NEIGHBOURHOOD DISCOVERY RADIUS */
+
+  getDiscoveryRadius = function (altitude) {
+    if (altitude <= 0.48) return 4;
+
+    return Math.max(1.5, Math.min(45, altitude * 5.5));
+  };
+
+
+  /* 2. IMPROVE LOCAL BILLBOARD PLACEMENT */
+
+  positionLocalBillboards = function (posts) {
+    if (!overlayLayer || !posts.length) return;
+
+    const width = globeContainer.clientWidth;
+    const height = globeContainer.clientHeight;
+
+    if (!width || !height) return;
+
+    const dimensions = getCardDimensions("local");
+    const mobile = width <= 650;
+    const pov = globeInstance.pointOfView();
+
+    const placed = [];
+
+    const items = posts.map(post => {
+      const anchor = getScreenPosition(post.lat, post.lng, 0.02);
+
+      return anchor ? { post, anchor } : null;
+    }).filter(Boolean);
+
+    items.sort((a, b) => {
+      const da = distanceBetween(
+        pov.lat, pov.lng, a.post.lat, a.post.lng
+      );
+
+      const db = distanceBetween(
+        pov.lat, pov.lng, b.post.lat, b.post.lng
+      );
+
+      return da - db;
+    });
+
+    const candidates = getLocalCandidates(width, height);
+
+    /* Add more fallback positions across the screen. */
+
+    const fallbackCandidates = [];
+
+    const columns = mobile ? 4 : 6;
+    const rows = mobile ? 5 : 5;
+
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        fallbackCandidates.push({
+          x: width * (column + 0.5) / columns,
+          y: height * (row + 0.5) / rows
+        });
+      }
+    }
+
+    for (const item of items) {
+      let best = null;
+      let bestScore = Infinity;
+
+      const positions = candidates.map(([dx, dy]) => ({
+        x: item.anchor.x + dx,
+        y: item.anchor.y + dy,
+        geographical: true
+      }));
+
+      fallbackCandidates.forEach(position => {
+        positions.push({
+          x: position.x,
+          y: position.y,
+          geographical: false
+        });
+      });
+
+      for (const position of positions) {
+        const cardX = position.x;
+        const cardY = position.y;
+
+        const rect = {
+          left: cardX - dimensions.width / 2,
+          right: cardX + dimensions.width / 2,
+          top: cardY - dimensions.height / 2,
+          bottom: cardY + dimensions.height / 2
+        };
+
+        const outside =
+          Math.max(0, -rect.left) +
+          Math.max(0, rect.right - width) +
+          Math.max(0, -rect.top) +
+          Math.max(0, rect.bottom - height);
+
+        if (outside > 0) continue;
+
+        let collision = false;
+
+        for (const other of placed) {
+          if (rectanglesOverlap(rect, other.rect, 8)) {
+            collision = true;
+            break;
+          }
+        }
+
+        if (collision) continue;
+
+        const distance = Math.hypot(
+          cardX - item.anchor.x,
+          cardY - item.anchor.y
+        );
+
+        const score = distance +
+          (position.geographical ? 0 : 180);
+
+        if (score < bestScore) {
+          bestScore = score;
+          best = { x: cardX, y: cardY, rect };
+        }
+      }
+
+      if (!best) continue;
+
+      const element = createDisplayElement(item.post, "local");
+
+      element.style.width = `${dimensions.width}px`;
+      element.style.height = `${dimensions.height}px`;
+
+      setElementPosition(element, best.x, best.y);
+
+      overlayLayer.appendChild(element);
+      placed.push({ rect: best.rect });
+
+      if (placed.length >= LOCAL_DISPLAY_LIMIT) break;
+    }
+  };
+
+
+  /* 3. IMPROVE BACKGROUND PREVIEW DISTRIBUTION */
+
+  positionBackgroundPreviews = function (candidates, pov) {
+    if (!overlayLayer) return;
+
+    const width = globeContainer.clientWidth;
+    const height = globeContainer.clientHeight;
+
+    const dimensions = getCardDimensions("preview");
+    const gridSize = 35;
+
+    const cells = new Map();
+
+    for (const item of candidates) {
+      const post = item.post;
+
+      if (prominentIds.has(post.id)) continue;
+
+      if (!isOnVisibleHemisphere(post.lat, post.lng, pov)) {
+        continue;
+      }
+
+      const screen = getScreenPosition(
+        post.lat,
+        post.lng,
+        0.012
+      );
+
+      if (!screen) continue;
+
+      if (
+        screen.x < 4 ||
+        screen.x > width - 4 ||
+        screen.y < 4 ||
+        screen.y > height - 4
+      ) {
+        continue;
+      }
+
+      if (
+        overlapsProminentBillboard(
+          screen.x,
+          screen.y,
+          dimensions.width,
+          dimensions.height
+        )
+      ) {
+        continue;
+      }
+
+      const cellX = Math.floor(screen.x / gridSize);
+      const cellY = Math.floor(screen.y / gridSize);
+      const cellKey = `${cellX}:${cellY}`;
+
+      const centerX = (cellX + 0.5) * gridSize;
+      const centerY = (cellY + 0.5) * gridSize;
+
+      const centerDistance = Math.hypot(
+        screen.x - centerX,
+        screen.y - centerY
+      );
+
+      const existing = cells.get(cellKey);
+
+      if (
+        !existing ||
+        centerDistance < existing.centerDistance ||
+        (
+          centerDistance === existing.centerDistance &&
+          stablePostHash(post.id) <
+            stablePostHash(existing.post.id)
+        )
+      ) {
+        cells.set(cellKey, {
+          post,
+          screen,
+          centerDistance
+        });
+      }
+    }
+
+    const selected = Array.from(cells.values());
+
+    selected.sort((a, b) => {
+      const difference =
+        stablePostHash(a.post.id) -
+        stablePostHash(b.post.id);
+
+      return difference ||
+        a.post.id.localeCompare(b.post.id);
+    });
+
+    let count = 0;
+
+    for (const item of selected) {
+      if (count >= LOCAL_PREVIEW_LIMIT) break;
+
+      const screen = item.screen;
+
+      /* Keep previews away from prominent billboards. */
+
+      if (
+        overlapsProminentBillboard(
+          screen.x,
+          screen.y,
+          dimensions.width,
+          dimensions.height
+        )
+      ) {
+        continue;
+      }
+
+      const element = createDisplayElement(
+        item.post,
+        "preview"
+      );
+
+      element.style.width = `${dimensions.width}px`;
+      element.style.height = `${dimensions.height}px`;
+
+      setElementPosition(element, screen.x, screen.y);
+
+      overlayLayer.appendChild(element);
+
+      count++;
+    }
+  };
+
+
+  /* 4. REFRESH THE DISCOVERY VIEW */
+
+  if (typeof updateDiscovery === "function") {
+    lastSelection = "";
+
+    requestAnimationFrame(() => {
+      try {
+        updateDiscovery(true);
+
+        console.log(
+          "WORLDVIEW: Final discovery corrections applied."
+        );
+      } catch (error) {
+        console.error(
+          "WORLDVIEW discovery correction error:",
+          error
+        );
+      }
+    });
+  }
+
+})();
