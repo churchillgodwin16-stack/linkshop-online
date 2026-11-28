@@ -6,14 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071426">
   <meta name="description" content="Explore people, photos, videos and experiences from around the world.">
-  <title>Explore | LinkShop Online</title>
+  <title>WORLDVIEW — Explore the World</title>
   <link rel="stylesheet" href="new-style.css">
-  <link rel="stylesheet" href="social-features.css">
 </head>
 <body>
   <header class="site-header" id="siteHeader">
-    <a class="brand" href="#home"><span>🌐</span> LinkShop <strong>Online</strong></a>
-    <nav class="main-nav"><a class="active" href="#explore">Explore</a></nav>
+    <a class="brand" href="#home"><span>🌐</span> WORLDVIEW</a>
+    <nav class="main-nav">
+      <a class="active" href="#explore">Explore</a>
+    </nav>
   </header>
 
   <main id="home">
@@ -66,7 +67,6 @@
       <div class="profile-topbar">
         <button id="profileBack" class="profile-back" aria-label="Back to globe">←</button>
         <h2 id="profileTitle">Public Profile</h2>
-
         <div class="profile-actions">
           <button id="profileMessages" aria-label="Messages" title="Messages">✉</button>
           <button id="profileSettings" aria-label="Settings" title="Settings">⚙</button>
@@ -74,10 +74,7 @@
       </div>
 
       <div class="profile-header">
-        <div class="profile-avatar" id="profileAvatar">
-          <span>👤</span>
-        </div>
-
+        <div class="profile-avatar" id="profileAvatar">👤</div>
         <div class="profile-identity">
           <h1 id="profileName">Creator</h1>
           <p id="profileBio">Public photos, videos and experiences.</p>
@@ -110,14 +107,10 @@
         <button id="searchBack" aria-label="Back to globe">←</button>
         <h2>Search</h2>
       </div>
-
       <div class="search-content">
-        <input
-          type="search"
-          id="globalSearchInput"
+        <input type="search" id="globalSearchInput"
           placeholder="Search people, posts and places..."
-          autocomplete="off"
-        >
+          autocomplete="off">
         <div id="globalSearchResults">
           <p>Discover people and content from around the world.</p>
         </div>
@@ -131,10 +124,12 @@
       <span>Explore</span>
     </button>
 
-    <button id="navSearch" class="bottom-nav-item" aria-label="Search">
-      <span class="bottom-nav-icon">⌕</span>
-      <span>Search</span>
-    </button>
+    <div class="bottom-search-wrap">
+      <input id="navSearchInput" type="search"
+        placeholder="Search people, places..."
+        aria-label="Search WORLDVIEW"
+        autocomplete="off">
+    </div>
 
     <button id="navProfile" class="bottom-nav-item" aria-label="Profile">
       <span class="bottom-nav-icon">👤</span>
@@ -142,10 +137,9 @@
     </button>
   </nav>
 
-  <footer id="siteFooter">© 2026 LinkShop Online</footer>
+  <footer id="siteFooter">© 2026 WORLDVIEW</footer>
 
   <script src="https://unpkg.com/globe.gl"></script>
   <script src="script.js"></script>
-  <script src="social-features.js"></script>
 </body>
 </html>

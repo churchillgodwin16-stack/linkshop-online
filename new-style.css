@@ -783,3 +783,378 @@ a:focus-visible,
     animation-duration: .01ms !important;
   }
 }
+
+/* =====================================
+   WORLDVIEW SOCIAL INTERFACE
+   ===================================== */
+
+[hidden] {
+  display: none !important;
+}
+
+/* Bottom navigation */
+
+.bottom-navigation {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 76px;
+  padding: 10px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: rgba(7, 20, 38, 0.96);
+  border-top: 1px solid rgba(166, 200, 235, .2);
+  backdrop-filter: blur(18px);
+}
+
+.bottom-nav-item {
+  border: 0;
+  background: transparent;
+  color: #9aabc2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 64px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bottom-nav-item.active {
+  color: #36d6c2;
+}
+
+.bottom-nav-icon {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.bottom-search-wrap {
+  flex: 1;
+  max-width: 560px;
+}
+
+.bottom-search-wrap input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 30px;
+  border: 1px solid rgba(166, 200, 235, .25);
+  outline: none;
+  background: #10243d;
+  color: #f4f7ff;
+  font-size: 14px;
+}
+
+.bottom-search-wrap input:focus {
+  border-color: #36d6c2;
+}
+
+.bottom-search-wrap input::placeholder {
+  color: #9aabc2;
+}
+
+/* Keep page content clear of bottom navigation */
+
+body {
+  padding-bottom: 90px;
+}
+
+/* Profile screen */
+
+.profile-screen,
+.search-screen {
+  width: 100%;
+  min-height: 75vh;
+  padding: 24px 5%;
+  color: #f4f7ff;
+  box-sizing: border-box;
+}
+
+.profile-topbar,
+.search-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  border-bottom: 1px solid rgba(166, 200, 235, .16);
+  padding-bottom: 14px;
+}
+
+.profile-topbar h2,
+.search-topbar h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.profile-back,
+.search-topbar button,
+.profile-actions button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(166, 200, 235, .2);
+  border-radius: 50%;
+  background: #10243d;
+  color: #f4f7ff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.profile-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 28px 0;
+}
+
+.profile-avatar {
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #10243d;
+  border: 2px solid #36d6c2;
+  font-size: 38px;
+  overflow: hidden;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-identity h1 {
+  margin: 0 0 8px;
+  font-size: 25px;
+}
+
+.profile-identity p {
+  color: #9aabc2;
+  margin: 0 0 12px;
+}
+
+.profile-stats {
+  color: #f4f7ff;
+  font-size: 14px;
+}
+
+/* Creator gallery */
+
+.profile-gallery-layout {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  min-height: 380px;
+}
+
+.profile-thumbnail-rack {
+  min-width: 0;
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.profile-gallery-label {
+  color: #9aabc2;
+  font-size: 13px;
+  margin-top: 0;
+}
+
+#profileThumbnails {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-thumbnail {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0;
+  background: #10243d;
+  cursor: pointer;
+}
+
+.profile-thumbnail.active {
+  border-color: #36d6c2;
+}
+
+.profile-thumbnail img,
+.profile-thumbnail video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-main-viewer {
+  min-width: 0;
+  min-height: 350px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(166, 200, 235, .2);
+  border-radius: 16px;
+  background: #10243d;
+}
+
+.profile-main-viewer img,
+.profile-main-viewer video {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.profile-viewer-placeholder {
+  padding: 24px;
+  text-align: center;
+  color: #9aabc2;
+}
+
+.profile-viewer-placeholder span {
+  font-size: 42px;
+}
+
+.profile-empty {
+  color: #9aabc2;
+  font-size: 13px;
+}
+
+/* Search screen */
+
+.search-content {
+  max-width: 760px;
+  margin: 25px auto;
+}
+
+#globalSearchInput {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border-radius: 30px;
+  border: 1px solid rgba(166, 200, 235, .25);
+  background: #10243d;
+  color: #f4f7ff;
+  outline: none;
+  font-size: 15px;
+}
+
+#globalSearchInput:focus {
+  border-color: #36d6c2;
+}
+
+#globalSearchResults {
+  margin-top: 20px;
+  color: #9aabc2;
+}
+
+/* Cloud atmosphere behind the globe */
+
+.world-stage {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.world-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 150%;
+  height: 150%;
+  left: -25%;
+  top: -25%;
+  pointer-events: none;
+  opacity: .12;
+  background:
+    radial-gradient(ellipse at 25% 40%, rgba(210, 230, 255, .5), transparent 25%),
+    radial-gradient(ellipse at 75% 60%, rgba(120, 170, 210, .4), transparent 28%);
+  filter: blur(35px);
+  animation: worldview-cloud-drift 35s ease-in-out infinite alternate;
+}
+
+@keyframes worldview-cloud-drift {
+  from {
+    transform: translate3d(-3%, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+  }
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+  .bottom-navigation {
+    min-height: 68px;
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .bottom-nav-item {
+    min-width: 52px;
+    font-size: 11px;
+  }
+
+  .bottom-nav-icon {
+    font-size: 21px;
+  }
+
+  .bottom-search-wrap input {
+    min-height: 42px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .profile-screen,
+  .search-screen {
+    padding: 18px 14px;
+  }
+
+  .profile-header {
+    gap: 14px;
+  }
+
+  .profile-avatar {
+    width: 76px;
+    height: 76px;
+  }
+
+  .profile-identity h1 {
+    font-size: 20px;
+  }
+
+  .profile-gallery-layout {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .profile-main-viewer {
+    min-height: 260px;
+  }
+
+  body {
+    padding-bottom: 82px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-stage::before {
+    animation: none;
+  }
+}

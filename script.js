@@ -1796,3 +1796,320 @@ if (document.readyState === "loading") {
   startLinkShop();
 }
 
+/* ==========================================
+   WORLDVIEW — SOCIAL NAVIGATION INTEGRATION
+   Keeps the existing globe engine intact.
+========================================== */
+
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const profileScreen = $("profileScreen");
+  const searchScreen = $("searchScreen");
+  const globeScreen = $("globeScreen");
+  const bottomNavigation = $("bottomNavigation");
+
+  const navExplore = $("navExplore");
+  const navProfile = $("navProfile");
+  const navSearchInput = $("navSearchInput");
+
+  const globalSearchInput = $("globalSearchInput");
+  const globalSearchResults = $("globalSearchResults");
+
+  let activeCreatorPosts = [];
+
+  function showScreen(screen) {
+    if (globeScreen) globeScreen.hidden = screen !== "globe";
+    if (profileScreen) profileScreen.hidden = screen !== "profile";
+    if (searchScreen) searchScreen.hidden = screen !== "search";
+
+    if (bottomNavigation) {
+      bottomNavigation.style.display =
+        screen === "profile" || screen === "search" ? "none" : "";
+    }
+
+    navExplore?.classList.toggle("active", screen === "globe");
+    navProfile?.classList.toggle("active", screen === "profile");
+  }
+
+  function returnToGlobe() {
+    showScreen("globe");
+  }
+
+  function publicValue(account, keys) {
+    if (!account || typeof account !== "object") return "";
+
+    for (const key of keys) {
+      const value = account[key];
+      if (typeof value === "string" && value.trim()) {
+        return value.trim();
+      }
+    }
+
+    return "";
+  }
+
+  function creatorIdentity(post) {
+    const account = post?.demoAccount || {};
+
+    return (
+      account.id ||
+      account.username ||
+      account.handle ||
+      account.name ||
+      post?.name ||
+      "creator"
+    ).toString().toLowerCase();
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[character]);
+  }
+
+  function openCreatorProfile(post) {
+    if (!post || post.isContinentPlaceholder) return;
+
+    const account = post.demoAccount || {};
+    const identity = creatorIdentity(post);
+
+    const posts = Array.isArray(allPosts)
+      ? allPosts.filter(item => creatorIdentity(item) === identity)
+      : [post];
+
+    activeCreatorPosts = posts.length ? posts : [post];
+
+    const name =
+      publicValue(account, ["displayName", "fullName", "name", "username"]) ||
+      post.name ||
+      "Creator";
+
+    const bio =
+      publicValue(account, ["bio", "description"]) ||
+      "Public photos, videos and experiences.";
+
+    const avatar =
+      publicValue(account, ["avatar", "avatarUrl", "photo", "image"]) ||
+      "";
+
+    $("profileTitle").textContent = "Public Profile";
+    $("profileName").textContent = name;
+    $("profileBio").textContent = bio;
+    $("profilePostCount").textContent = activeCreatorPosts.length;
+
+    $("profileAvatar").innerHTML = avatar
+      ? `<img src="${escapeHTML(avatar)}" alt="${escapeHTML(name)}">`
+      : `<span>👤</span>`;
+
+    const thumbnails = $("profileThumbnails");
+    const viewer = $("profileMainViewer");
+
+    thumbnails.innerHTML = "";
+    viewer.innerHTML = `
+      <div class="profile-viewer-placeholder">
+        <span>▧</span>
+        <h3>Creator gallery</h3>
+        <p>Select a thumbnail to view it here.</p>
+      </div>
+    `;
+
+    activeCreatorPosts.forEach((item, index) => {
+      if (!item.image) return;
+
+      const thumbnail = document.createElement("button");
+      thumbnail.className = "profile-thumbnail";
+      thumbnail.type = "button";
+      thumbnail.innerHTML =
+        `<img src="${escapeHTML(item.image)}" alt="Creator post ${index + 1}">`;
+
+      thumbnail.addEventListener("click", () => {
+        viewer.innerHTML = `
+          <img
+            class="profile-main-image"
+            src="${escapeHTML(item.image)}"
+            alt="${escapeHTML(item.description || "Creator post")}"
+          >
+          <p class="profile-post-description">
+            ${escapeHTML(item.description || "")}
+          </p>
+        `;
+
+        thumbnails.querySelectorAll(".profile-thumbnail")
+          .forEach(button => button.classList.remove("selected"));
+
+        thumbnail.classList.add("selected");
+      });
+
+      thumbnails.appendChild(thumbnail);
+
+      if (thumbnails.children.length === 1) {
+        thumbnail.click();
+      }
+    });
+
+    if (!thumbnails.children.length) {
+      thumbnails.innerHTML =
+        '<p class="profile-empty">No media available.</p>';
+    }
+
+    showScreen("profile");
+  }
+
+  function openSearch() {
+    showScreen("search");
+    if (globalSearchInput) {
+      globalSearchInput.focus();
+      if (navSearchInput) {
+        globalSearchInput.value = navSearchInput.value;
+      }
+      performSearch(globalSearchInput.value);
+    }
+  }
+
+  function findPlaces(query) {
+    if (!Array.isArray(cities)) return [];
+
+    const term = query.toLowerCase();
+
+    return cities
+      .filter(city => city.slice(0, 2).join(" ").toLowerCase().includes(term))
+      .slice(0, 8);
+  }
+
+  function findPosts(query) {
+    if (!Array.isArray(allPosts)) return [];
+
+    const term = query.toLowerCase();
+
+    return allPosts
+      .filter(post => {
+        const searchable = [
+          post.name,
+          post.type,
+          post.category,
+          post.city,
+          post.country,
+          post.description,
+          post.demoAccount?.username,
+          post.demoAccount?.name,
+          post.demoAccount?.displayName
+        ].join(" ").toLowerCase();
+
+        return searchable.includes(term);
+      })
+      .slice(0, 12);
+  }
+
+  function performSearch(value) {
+    if (!globalSearchResults) return;
+
+    const query = value.trim();
+
+    if (!query) {
+      globalSearchResults.innerHTML =
+        "<p>Discover people and content from around the world.</p>";
+      return;
+    }
+
+    const places = findPlaces(query);
+    const posts = findPosts(query);
+
+    globalSearchResults.innerHTML = "";
+
+    if (!places.length && !posts.length) {
+      globalSearchResults.innerHTML =
+        "<p>No matching places or public posts found.</p>";
+      return;
+    }
+
+    places.forEach(place => {
+      const button = document.createElement("button");
+      button.className = "worldview-search-result";
+      button.type = "button";
+      button.textContent = `📍 ${place[0]}, ${place[1]}`;
+
+      button.addEventListener("click", () => {
+        showScreen("globe");
+
+        if (typeof globeInstance !== "undefined" && globeInstance) {
+          globeInstance.pointOfView({
+            lat: Number(place[2]),
+            lng: Number(place[3]),
+            altitude: 1.5
+          }, 1200);
+        }
+      });
+
+      globalSearchResults.appendChild(button);
+    });
+
+    posts.forEach(post => {
+      const button = document.createElement("button");
+      button.className = "worldview-search-result";
+      button.type = "button";
+
+      button.textContent =
+        `👤 ${post.name || "Creator"} · ${post.city || post.country || "Public post"}`;
+
+      button.addEventListener("click", () => {
+        openCreatorProfile(post);
+      });
+
+      globalSearchResults.appendChild(button);
+    });
+  }
+
+  navExplore?.addEventListener("click", returnToGlobe);
+
+  navProfile?.addEventListener("click", () => {
+    alert("Your personal profile is coming soon.");
+  });
+
+  navSearchInput?.addEventListener("focus", openSearch);
+
+  navSearchInput?.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      openSearch();
+      performSearch(navSearchInput.value);
+    }
+  });
+
+  globalSearchInput?.addEventListener("input", event => {
+    if (navSearchInput) {
+      navSearchInput.value = event.target.value;
+    }
+    performSearch(event.target.value);
+  });
+
+  $("profileBack")?.addEventListener("click", returnToGlobe);
+  $("searchBack")?.addEventListener("click", returnToGlobe);
+
+  $("profileMessages")?.addEventListener("click", () => {
+    alert("Messages are coming soon.");
+  });
+
+  $("profileSettings")?.addEventListener("click", () => {
+    alert("Settings are coming soon.");
+  });
+
+  /*
+    Route globe post selections to public creator profiles.
+    The original globe creation and positioning code remains untouched.
+  */
+  if (typeof openPost === "function") {
+    openPost = function (post) {
+      openCreatorProfile(post);
+    };
+  }
+
+  showScreen("globe");
+
+})();
+
