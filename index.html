@@ -1,608 +1,146 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="WORLDVIEW — Don't scroll through the world. Explore it.">
-  <title>WORLDVIEW</title>
-  <link rel="stylesheet" href="new-style.css">
+  <title>WORLDVIEW — Explore the World</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/globe.gl"></script>
 </head>
-
 <body>
-
-  <main id="home">
-
-    <!-- 1. EXPLORE / GLOBE -->
-    <div id="globeScreen">
-
-      <section class="world-section">
-
-        <div class="world-heading">
-          <div>
-            <p class="eyebrow">WORLDWIDE DISCOVERY</p>
-            <h2>Explore the World</h2>
-          </div>
-
-          <span class="world-status">
-            <i></i>
-            <span id="viewLabel">Worldwide view</span>
-          </span>
-        </div>
-
-        <div class="world-stage">
-
-          <div id="globeViz">
-            <div class="globe-loading">
-              <span>🌍</span>
-              <p>Preparing your world...</p>
-            </div>
-          </div>
-
-          <div class="globe-controls">
-            <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
-            <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
-            <button id="resetGlobe" type="button" aria-label="Reset globe">⌂</button>
-          </div>
-
-        </div>
-
-        <div class="globe-hint">
-          Drag to rotate · Pinch to zoom · Select a display to explore
-        </div>
-
-        <section class="business-detail" id="businessDetail" hidden>
-          <button id="closeDetail" type="button" class="close-detail" aria-label="Close">×</button>
-          <div id="detailContent"></div>
-        </section>
-
-      </section>
+  <header class="topbar">
+    <button id="brandHome" class="brand">WORLDVIEW</button>
+    <div class="top-search">
+      <input id="globalSearchInput" placeholder="Search people or places...">
+      <button id="searchGo">⌕</button>
     </div>
+    <button id="mySpaceShortcut" class="avatar-small">C</button>
+  </header>
 
-    <!-- 2. PERSONAL SKY VIEW -->
-    <section id="skyViewScreen" class="sky-view-screen" hidden>
-
-      <div class="sky-view-topbar">
-        <button id="skyViewBack" type="button" aria-label="Back to Explore">←</button>
-        <h2>Sky View</h2>
-        <button id="skyViewSettings" type="button" aria-label="Settings">⚙</button>
+  <main>
+    <section id="home" class="screen active">
+      <div class="world-heading">
+        <div><span class="eyebrow">EXPLORE THE WORLD</span><h1 id="viewLabel">Global View</h1></div>
+        <span class="live-label">● LIVE WORLD</span>
       </div>
-
-      <div class="sky-view-identity">
-
-        <div class="sky-view-avatar" id="skyViewAvatar">
-          <span>👤</span>
+      <div class="world-stage">
+        <div id="globeViz"></div>
+        <div id="linkshop-discovery-layer"></div>
+        <div class="joystick" id="joystick">
+          <div class="joy-ring"><div id="joyKnob"></div></div>
+          <small>MOVE GLOBE</small>
         </div>
-
-        <div class="sky-view-user-info">
-          <h1 id="skyViewName">Your Space</h1>
-          <p id="skyViewUsername">@username</p>
-          <p id="skyViewBio">Your identity. Your world. Your experiences.</p>
-        </div>
-
-      </div>
-
-      <div class="sky-view-stats">
-
-        <div>
-          <strong id="skyViewPosts">0</strong>
-          <span>Posts</span>
-        </div>
-
-        <div>
-          <strong id="skyViewFollowers">0</strong>
-          <span>Followers</span>
-        </div>
-
-        <div>
-          <strong id="skyViewFollowing">0</strong>
-          <span>Following</span>
-        </div>
-
-      </div>
-
-      <div class="sky-view-actions">
-        <button id="skyViewEdit" type="button">Edit Space</button>
-        <button id="skyViewPublish" type="button">+ Publish</button>
-        <button id="skyViewMessages" type="button">Messages</button>
-      </div>
-
-      <div class="sky-view-activity">
-        <h3>Your Activities</h3>
-
-        <div class="sky-view-activity-list">
-          <button id="skyViewMyPosts" type="button" class="active-tab">My Posts</button>
-          <button id="skyViewSaved" type="button">Saved</button>
-          <button id="skyViewSettingsLink" type="button">Settings</button>
+        <div class="globe-tools">
+          <button id="zoomIn" aria-label="Zoom in">＋</button>
+          <button id="zoomOut" aria-label="Zoom out">−</button>
+          <button id="resetGlobe" aria-label="Reset globe">◎</button>
         </div>
       </div>
-
-      <div class="sky-view-content">
-        <h3 id="skyViewGalleryTitle">Your World</h3>
-
-        <div id="skyViewGallery">
-          <p>Your posts and experiences will appear here.</p>
-        </div>
-      </div>
-
+      <div class="continent-strip" id="continentStrip"></div>
+      <div class="section-heading"><h2>Discover around the world</h2><span>2,000+ public posts</span></div>
+      <div id="discoverFeed" class="discover-feed"></div>
     </section>
 
-    <!-- 3. PUBLIC CREATOR PROFILE -->
-    <section id="profileScreen" class="profile-screen" hidden>
-
-      <div class="profile-topbar">
-        <button id="profileBack" type="button" class="profile-back" aria-label="Back">←</button>
-
-        <h2 id="profileTitle">Public Profile</h2>
-
-        <div class="profile-actions">
-          <button id="profileMessages" type="button" aria-label="Messages" title="Messages">✉</button>
-          <button id="profileSettings" type="button" aria-label="Settings" title="Settings">⚙</button>
-        </div>
-      </div>
-
-      <div class="profile-header">
-
-        <div class="profile-avatar" id="profileAvatar">👤</div>
-
-        <div class="profile-identity">
-          <h1 id="profileName">Creator</h1>
-          <p id="profileHandle">@creator</p>
-          <p id="profileBio">Public photos, videos and experiences.</p>
-
-          <div class="profile-stats">
-            <span><strong id="profilePostCount">0</strong> Posts</span>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="profile-gallery-layout">
-
-        <aside class="profile-thumbnail-rack" id="profileThumbnailRack">
-          <p class="profile-gallery-label">Gallery</p>
-
-          <div id="profileThumbnails">
-            <p class="profile-empty">No content to show.</p>
-          </div>
-        </aside>
-
-        <div class="profile-main-viewer" id="profileMainViewer">
-          <div class="profile-viewer-placeholder">
-            <span>▧</span>
-            <h3>Creator gallery</h3>
-            <p>Select a thumbnail to view it here.</p>
-          </div>
-        </div>
-
-      </div>
-
+    <section id="searchScreen" class="screen">
+      <div class="screen-head"><button data-back>←</button><h2>Search WORLDVIEW</h2></div>
+      <input id="searchPageInput" class="wide-input" placeholder="Search people, places or posts">
+      <div id="globalSearchResults"></div>
     </section>
 
-    <!-- 4. SEARCH -->
-    <section id="searchScreen" class="search-screen" hidden>
-
-      <div class="search-topbar">
-        <button id="searchBack" type="button" aria-label="Back to globe">←</button>
-        <h2>Search</h2>
+    <section id="profileScreen" class="screen">
+      <div class="screen-head"><button id="profileBack">←</button><h2 id="profileTitle">Creator Profile</h2><button id="profileSettings">•••</button></div>
+      <div class="profile-hero">
+        <img id="profileAvatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300" alt="Profile">
+        <div><h2 id="profileName">Creator</h2><p id="profileBio">Exploring the world.</p><div class="profile-stats"><span id="profilePostCount">0 posts</span><span>Public profile</span></div></div>
       </div>
-
-      <div class="search-content">
-
-        <input
-          type="search"
-          id="globalSearchInput"
-          placeholder="Search people, posts and places..."
-          autocomplete="off"
-        >
-
-        <div id="globalSearchResults">
-          <p>Discover people and content from around the world.</p>
-        </div>
-
+      <div class="profile-actions"><button id="followButton">Follow</button><button id="profileMessages">Message</button></div>
+      <div class="gallery-layout">
+        <div id="profileThumbnails" class="thumbnail-rack"></div>
+        <div id="profileMainViewer" class="main-viewer"></div>
       </div>
-
     </section>
 
-    <!-- 5. MESSAGES -->
-    <section id="messagesScreen" class="messages-screen" hidden>
-
-      <div class="messages-topbar">
-        <button id="messagesBack" type="button" aria-label="Back">←</button>
-        <h2>Messages</h2>
-        <button id="newMessageButton" type="button" aria-label="New message">＋</button>
+    <section id="skyViewScreen" class="screen">
+      <div class="screen-head"><button id="skyViewBack">←</button><h2>My Space</h2><button id="skyViewSettings">•••</button></div>
+      <div class="myspace-hero">
+        <img id="skyViewAvatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300" alt="Your profile">
+        <h2 id="skyViewName">Your Name</h2><p id="skyViewUsername">@yourworld</p>
+        <p id="skyViewBio">My world, my moments.</p>
+        <div class="profile-stats"><span id="skyViewPosts">0 posts</span><span id="skyViewFollowers">0 followers</span><span id="skyViewFollowing">0 following</span></div>
+        <div class="profile-actions"><button id="skyViewEdit">Edit profile</button><button id="skyViewMessages">Messages</button></div>
       </div>
+      <div class="myspace-toolbar"><h3>My media</h3><button id="createPostButton">＋ Create Post</button></div>
+      <div id="skyViewGallery" class="myspace-gallery"></div>
+      <div class="myspace-toolbar"><h3>Saved posts</h3></div>
+      <div id="skyViewSaved" class="myspace-gallery"></div>
+    </section>
 
+    <section id="mediaViewerScreen" class="screen">
+      <div class="screen-head"><button id="viewerBack">←</button><h2 id="viewerCreator">Media</h2><button id="viewerMore">•••</button></div>
+      <div id="viewerMedia" class="viewer-media"></div>
+      <div class="viewer-navigation"><button id="viewerPrevious">‹ Previous</button><span id="viewerCounter"></span><button id="viewerNext">Next ›</button></div>
+      <div class="viewer-caption"><h3 id="viewerCaptionTitle"></h3><p id="viewerCaption"></p></div>
+      <div class="viewer-actions">
+        <button id="viewerLike">♡ Like</button><button id="viewerComment">▢ Comment</button><button id="viewerShare">↗ Share</button><button id="viewerSave">☆ Save</button>
+      </div>
+      <div id="viewerComments" class="comments-list"></div>
+      <form id="commentForm" class="comment-form"><input id="commentInput" placeholder="Write a comment..." required><button>Post</button></form>
+    </section>
+
+    <section id="messagesScreen" class="screen">
+      <div class="screen-head"><button id="messagesBack">←</button><h2>Messages</h2><button id="newMessageButton">＋</button></div>
       <div id="messagesListView">
-
-        <div class="messages-search">
-          <input
-            type="search"
-            id="messagesSearchInput"
-            placeholder="Search conversations..."
-            autocomplete="off"
-          >
-        </div>
-
-        <div id="conversationsList">
-          <div class="messages-empty">
-            <span>✉</span>
-            <h3>Your conversations</h3>
-            <p>Your messages will appear here.</p>
-          </div>
-        </div>
-
+        <input id="messagesSearchInput" class="wide-input" placeholder="Search conversations">
+        <div id="conversationsList"></div>
       </div>
-
       <div id="activeChatView" hidden>
-
-        <div class="active-chat-header">
-          <button id="chatBackToList" type="button" aria-label="Back to conversations">←</button>
-
-          <div class="chat-contact-avatar" id="chatContactAvatar">👤</div>
-
-          <div class="chat-contact-info">
-            <strong id="chatContactName">Contact</strong>
-            <span id="chatContactStatus">WORLDVIEW</span>
-          </div>
-
-          <button id="chatMoreButton" type="button" aria-label="More chat options">⋮</button>
-        </div>
-
-        <div id="chatMessages" class="chat-messages">
-          <p class="chat-start-note">Your conversation starts here.</p>
-        </div>
-
-        <form id="messageForm" class="message-composer">
-
-          <button type="button" id="messageAttachmentButton" aria-label="Attach media">＋</button>
-
-          <input
-            type="text"
-            id="messageInput"
-            placeholder="Write a message..."
-            autocomplete="off"
-          >
-
-          <button type="submit" id="sendMessageButton" aria-label="Send message">➤</button>
-
-        </form>
-
+        <div class="chat-heading"><button id="chatBackToList">←</button><div><strong id="chatContactName"></strong><small id="chatContactStatus">WORLDVIEW member</small></div></div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="messageForm" class="message-form"><input id="messageInput" placeholder="Write a message..." autocomplete="off" required><button id="sendMessageButton" type="submit">➤</button></form>
       </div>
-
       <div id="newMessageView" hidden>
-
-        <div class="new-message-header">
-          <button id="newMessageBack" type="button" aria-label="Back">←</button>
-          <h3>New Message</h3>
-        </div>
-
-        <input
-          type="search"
-          id="newMessageSearch"
-          placeholder="Find a person..."
-          autocomplete="off"
-        >
-
+        <div class="screen-head"><button id="newMessageBack">←</button><h3>New message</h3></div>
+        <input id="newMessageSearch" class="wide-input" placeholder="Find a creator">
         <div id="newMessageResults"></div>
-
       </div>
-
     </section>
 
-    <!-- 6. SETTINGS -->
-    <section id="settingsScreen" class="settings-screen" hidden>
-
-      <div class="settings-topbar">
-        <button id="settingsBack" type="button" aria-label="Back">←</button>
-        <h2>Settings</h2>
+    <section id="settingsScreen" class="screen">
+      <div class="screen-head"><button id="settingsBack">←</button><h2>Settings</h2></div>
+      <div class="settings-profile"><img id="settingsAvatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100" alt=""><div><strong id="settingsProfileName">Your Name</strong><small id="settingsProfileUsername">@yourworld</small></div></div>
+      <div id="settingsMenu">
+        <button data-setting="edit-profile">Edit profile <span>›</span></button>
+        <button data-setting="account">Account <span>›</span></button>
+        <button data-setting="privacy">Privacy <span>›</span></button>
+        <button data-setting="notifications">Notifications <span>›</span></button>
+        <button data-setting="appearance">Appearance <span>›</span></button>
+        <button data-setting="help">Help and support <span>›</span></button>
+        <button data-setting="about">About WORLDVIEW <span>›</span></button>
       </div>
-
-      <div class="settings-profile-summary">
-        <div id="settingsAvatar">👤</div>
-
-        <div>
-          <strong id="settingsProfileName">Your Space</strong>
-          <p id="settingsProfileUsername">@username</p>
-        </div>
-      </div>
-
-      <div class="settings-section">
-
-        <h3>Account</h3>
-
-        <button class="settings-item" type="button" data-setting="account">
-          <span class="settings-item-icon">👤</span>
-          <span>
-            <strong>Account information</strong>
-            <small>Manage your account details</small>
-          </span>
-          <span>›</span>
-        </button>
-
-        <button class="settings-item" type="button" data-setting="edit-profile">
-          <span class="settings-item-icon">✏️</span>
-          <span>
-            <strong>Edit profile</strong>
-            <small>Change your name, picture and bio</small>
-          </span>
-          <span>›</span>
-        </button>
-
-        <button class="settings-item" type="button" data-setting="password">
-          <span class="settings-item-icon">🔐</span>
-          <span>
-            <strong>Password and security</strong>
-            <small>Protect your account</small>
-          </span>
-          <span>›</span>
-        </button>
-
-      </div>
-
-      <div class="settings-section">
-
-        <h3>Privacy</h3>
-
-        <button class="settings-item" type="button" data-setting="privacy">
-          <span class="settings-item-icon">🛡️</span>
-          <span>
-            <strong>Privacy settings</strong>
-            <small>Control who can see your content</small>
-          </span>
-          <span>›</span>
-        </button>
-
-        <button class="settings-item" type="button" data-setting="blocked">
-          <span class="settings-item-icon">🚫</span>
-          <span>
-            <strong>Blocked accounts</strong>
-            <small>Manage blocked people</small>
-          </span>
-          <span>›</span>
-        </button>
-
-      </div>
-
-      <div class="settings-section">
-
-        <h3>Notifications</h3>
-
-        <button class="settings-item" type="button" data-setting="notifications">
-          <span class="settings-item-icon">🔔</span>
-          <span>
-            <strong>Notifications</strong>
-            <small>Manage your alerts and updates</small>
-          </span>
-          <span>›</span>
-        </button>
-
-      </div>
-
-      <div class="settings-section">
-
-        <h3>Preferences</h3>
-
-        <button class="settings-item" type="button" data-setting="language">
-          <span class="settings-item-icon">🌐</span>
-          <span>
-            <strong>Language</strong>
-            <small>Choose your preferred language</small>
-          </span>
-          <span>›</span>
-        </button>
-
-        <button class="settings-item" type="button" data-setting="appearance">
-          <span class="settings-item-icon">🎨</span>
-          <span>
-            <strong>Appearance</strong>
-            <small>Manage display preferences</small>
-          </span>
-          <span>›</span>
-        </button>
-
-      </div>
-
-      <div class="settings-section">
-
-        <h3>About</h3>
-
-        <button class="settings-item" type="button" data-setting="help">
-          <span class="settings-item-icon">❓</span>
-          <span>
-            <strong>Help and support</strong>
-            <small>Get help using WORLDVIEW</small>
-          </span>
-          <span>›</span>
-        </button>
-
-        <button class="settings-item" type="button" data-setting="about">
-          <span class="settings-item-icon">🌍</span>
-          <span>
-            <strong>About WORLDVIEW</strong>
-            <small>Discover the world</small>
-          </span>
-          <span>›</span>
-        </button>
-
-      </div>
-
       <div id="settingsDetailView" hidden>
-
-        <div class="settings-detail-header">
-          <button id="settingsDetailBack" type="button" aria-label="Back to settings">←</button>
-          <h3 id="settingsDetailTitle">Settings</h3>
-        </div>
-
+        <div class="screen-head"><button id="settingsDetailBack">←</button><h3 id="settingsDetailTitle">Settings</h3></div>
         <div id="settingsDetailContent"></div>
-
       </div>
-
-      <button id="logoutButton" type="button" class="logout-button">
-        Log out
-      </button>
-
     </section>
 
+    <section id="businessDetail" class="screen">
+      <div class="screen-head"><button id="closeDetail">←</button><h2>Explore</h2></div>
+      <div id="detailContent"></div>
+    </section>
   </main>
 
-  <!-- MEDIA VIEWER OVERLAY (Prev/Next, Like, Comment, Share, Save, Caption) -->
-  <section id="mediaViewerModal" class="wv-modal" hidden aria-modal="true" role="dialog">
-    <div class="wv-modal-card wv-viewer-card">
-      <div class="wv-viewer-top">
-        <button id="viewerCreatorBtn" type="button" class="wv-creator-pill">
-          <span id="viewerCreatorAvatar">👤</span>
-          <span id="viewerCreatorName">Creator</span>
-        </button>
-
-        <div class="wv-viewer-nav">
-          <button id="viewerPrevBtn" type="button" aria-label="Previous post">‹ Prev</button>
-          <span id="viewerCounter">1 / 1</span>
-          <button id="viewerNextBtn" type="button" aria-label="Next post">Next ›</button>
-          <button id="viewerCloseBtn" type="button" aria-label="Close viewer">✕</button>
-        </div>
-      </div>
-
-      <div class="wv-viewer-stage" id="viewerStage"></div>
-
-      <div class="wv-viewer-actions">
-        <button id="viewerLikeBtn" type="button">♡ Like (<span id="viewerLikeCount">0</span>)</button>
-        <button id="viewerCommentToggleBtn" type="button">💬 Comment (<span id="viewerCommentCount">0</span>)</button>
-        <button id="viewerShareBtn" type="button">↗ Share</button>
-        <button id="viewerSaveBtn" type="button">🔖 Save</button>
-      </div>
-
-      <div class="wv-viewer-meta">
-        <h3 id="viewerTitle">Post Title</h3>
-        <p id="viewerLocation">City, Country</p>
-        <p id="viewerCaption" class="wv-caption"></p>
-        <p id="viewerStatusToast" class="wv-toast" aria-live="polite"></p>
-      </div>
-
-      <div id="viewerCommentsPanel" class="wv-comments-panel">
-        <h4>Comments</h4>
-        <div id="viewerCommentsList" class="wv-comments-list"></div>
-        <form id="viewerCommentForm" class="wv-comment-form">
-          <input id="viewerCommentInput" type="text" placeholder="Add a comment..." autocomplete="off">
-          <button type="submit">Post</button>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- PUBLISH / UPLOAD MODAL -->
-  <section id="publishModal" class="wv-modal" hidden aria-modal="true" role="dialog">
-    <div class="wv-modal-card">
-      <div class="wv-modal-head">
-        <h3>Publish to WORLDVIEW</h3>
-        <button id="closePublishModal" type="button" aria-label="Close">✕</button>
-      </div>
-
-      <form id="publishForm" class="wv-form">
-        <label>
-          Title
-          <input id="publishTitle" type="text" required placeholder="e.g., Sunset over Abuja">
-        </label>
-
-        <label>
-          City
-          <input id="publishCity" type="text" value="Abuja" required>
-        </label>
-
-        <label>
-          Country
-          <input id="publishCountry" type="text" value="Nigeria" required>
-        </label>
-
-        <label>
-          Category
-          <input id="publishCategory" type="text" value="Lifestyle" required>
-        </label>
-
-        <label>
-          Caption / Description
-          <textarea id="publishCaption" rows="3" placeholder="Tell the story behind this moment..."></textarea>
-        </label>
-
-        <label>
-          Photo or Video File (optional — uses preview image if skipped)
-          <input id="publishFileInput" type="file" accept="image/*,video/*">
-        </label>
-
-        <div id="publishPreviewBox" class="wv-upload-preview" hidden></div>
-
-        <button type="submit" id="publishSubmitBtn" class="wv-primary-btn">Publish Post</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- EDIT PROFILE MODAL -->
-  <section id="editProfileModal" class="wv-modal" hidden aria-modal="true" role="dialog">
-    <div class="wv-modal-card">
-      <div class="wv-modal-head">
-        <h3>Edit Your Space</h3>
-        <button id="closeEditProfileModal" type="button" aria-label="Close">✕</button>
-      </div>
-
-      <form id="editProfileForm" class="wv-form">
-        <div class="wv-avatar-picker">
-          <div id="editAvatarPreview" class="wv-avatar-preview-box">👤</div>
-          <label class="wv-secondary-btn">
-            Choose Photo
-            <input id="editAvatarFileInput" type="file" accept="image/*" hidden>
-          </label>
-        </div>
-
-        <label>
-          Display Name
-          <input id="editNameInput" type="text" required>
-        </label>
-
-        <label>
-          Username
-          <input id="editUsernameInput" type="text" required>
-        </label>
-
-        <label>
-          Bio
-          <textarea id="editBioInput" rows="3"></textarea>
-        </label>
-
-        <button type="submit" class="wv-primary-btn">Save Profile</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="bottom-navigation" id="bottomNavigation" aria-label="Main navigation">
-
-    <button id="navExplore" type="button" class="bottom-nav-item active" aria-label="Explore">
-      <span class="bottom-nav-icon">🌍</span>
-      <span>Explore</span>
-    </button>
-
-    <div class="bottom-search-wrap">
-      <input
-        id="navSearchInput"
-        type="search"
-        placeholder="Search people, places..."
-        aria-label="Search WORLDVIEW"
-        autocomplete="off"
-      >
-    </div>
-
-    <button id="navProfile" type="button" class="bottom-nav-item" aria-label="Sky View">
-      <span class="bottom-nav-icon">👤</span>
-      <span>Profile</span>
-    </button>
-
+  <nav id="bottomNavigation" class="bottom-nav">
+    <button id="navExplore" class="selected">◎<small>Explore</small></button>
+    <button id="navSearch">⌕<small>Search</small></button>
+    <button id="navProfile">◉<small>My Space</small></button>
+    <button id="navMessages">✉<small>Messages</small></button>
   </nav>
 
-  <!-- GLOBE ENGINE -->
-  <script src="https://unpkg.com/globe.gl"></script>
+  <input id="postFileInput" type="file" accept="image/*,video/*" hidden>
+  <input id="avatarFileInput" type="file" accept="image/*" hidden>
 
-  <!-- WORLDVIEW APPLICATION -->
   <script src="script.js"></script>
-
 </body>
 </html>
