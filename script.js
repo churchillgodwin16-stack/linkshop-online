@@ -2287,3 +2287,175 @@ if (document.readyState === "loading") {
 
   console.log("LinkShop views initialized.");
 })();
+
+/* ==========================================
+   30. BOTTOM SEARCH — DEMONSTRATION SEARCH
+========================================== */
+
+(function initializeBottomSearch() {
+  const form = document.getElementById("globalSearchForm");
+  const input = document.getElementById("globalSearchInput");
+  const button = document.getElementById("globalSearchButton");
+
+  if (!form || !input || !button) return;
+
+  const results = document.createElement("div");
+  results.className = "global-search-results";
+  results.id = "globalSearchResults";
+  results.setAttribute("role", "listbox");
+
+  form.appendChild(results);
+
+  function showMessage(message) {
+    results.replaceChildren();
+
+    const item = document.createElement("div");
+    item.className = "global-search-message";
+    item.textContent = message;
+
+    results.appendChild(item);
+    results.classList.add("open");
+  }
+
+  function search() {
+    const query = input.value.trim().toLowerCase();
+
+    results.replaceChildren();
+
+    if (!query) {
+      showMessage("Enter a location, business name, username or ID.");
+      return;
+    }
+
+    const cityMatches = cities
+      .filter(city =>
+        `${city[0]} ${city[1]}`.toLowerCase().includes(query)
+      )
+      .slice(0, 5);
+
+    const businessMatches = allPosts
+      .filter(post =>
+        [
+          post.id,
+          post.name,
+          post.demoAccount,
+          post.city,
+          post.country,
+          post.category
+        ].join(" ").toLowerCase().includes(query)
+      )
+      .slice(0, 8);
+
+    let count = 0;
+
+    cityMatches.forEach(city => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "global-search-result";
+
+      const name = document.createElement("strong");
+      name.textContent = city[0];
+
+      const description = document.createElement("small");
+      description.textContent = city[1] + " · Location";
+
+      item.append(name, description);
+
+      item.addEventListener("click", () => {
+        results.classList.remove("open");
+
+        if (typeof globeInstance !== "undefined" && globeInstance) {
+          navigateToSearchLocation(city[2], city[3]);
+        } else {
+          showMessage("The geographical view is not ready.");
+        }
+      });
+
+      results.appendChild(item);
+      count++;
+    });
+
+    businessMatches.forEach(post => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "global-search-result";
+
+      const name = document.createElement("strong");
+      name.textContent = post.name;
+
+      const description = document.createElement("small");
+      description.textContent =
+        `${post.demoAccount} · ${post.id} · ${post.city}, ${post.country}`;
+
+      item.append(name, description);
+
+      item.addEventListener("click", () => {
+        results.classList.remove("open");
+
+        navigateToSearchLocation(post.lat, post.lng);
+      });
+
+      results.appendChild(item);
+      count++;
+    });
+
+    if (!count) {
+      showMessage(
+        "No matching demonstration results. Real member profiles are not connected yet."
+      );
+      return;
+    }
+
+    results.classList.add("open");
+  }
+
+  function navigateToSearchLocation(lat, lng) {
+    const worldSection = document.querySelector('[data-view="world"]');
+
+    if (worldSection) {
+      document.querySelectorAll("[data-view]").forEach(section => {
+        section.hidden = section !== worldSection;
+        section.style.display = section === worldSection ? "block" : "none";
+      });
+    }
+
+    if (typeof globeInstance !== "undefined" && globeInstance) {
+      rotationLocked = true;
+      globeInstance.controls().autoRotate = false;
+
+      globeInstance.pointOfView(
+        { lat, lng, altitude: 0.65 },
+        900
+      );
+
+      setTimeout(() => {
+        if (typeof updateDiscovery === "function") {
+          updateDiscovery(true);
+        }
+      }, 1000);
+    }
+
+    history.replaceState(null, "", "#explore");
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    search();
+  });
+
+  button.addEventListener("click", search);
+
+  input.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      results.classList.remove("open");
+    }
+  });
+
+  document.addEventListener("click", event => {
+    if (!form.contains(event.target)) {
+      results.classList.remove("open");
+    }
+  });
+
+  console.log("Bottom search initialized.");
+})();
