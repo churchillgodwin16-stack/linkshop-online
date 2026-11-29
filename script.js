@@ -4133,3 +4133,157 @@ if (document.readyState === "loading") {
     startWatch();
   }
 })();
+/* ============================================================
+   WORLDVIEW PART 1 FIX — RELIABLE VIDEO PREVIEWS & FRAME LOCK
+============================================================ */
+(function fixVideoPreviewsAndLockFrame() {
+  const FALLBACK_VIDEO =
+    (typeof SAMPLE_VIDEO === "string" && SAMPLE_VIDEO) ||
+    "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+
+  // Ensure posts marked as VIDEO always have a playable video URL, while image posts stay image-only
+  function ensurePostVideos() {
+    if (typeof allPosts === "undefined" || !Array.isArray(allPosts)) return;
+    allPosts.forEach((post, idx) => {
+      if (!post) return;
+      const isVideoPost = post.mediaType === "video" || post.type === "VIDEO" || Boolean(post.video);
+      if (isVideoPost) {
+        post.mediaType = "video";
+        if (!post.video) {
+          post.video = FALLBACK_VIDEO;
+        }
+      } else {
+        post.video = "";
+        post.mediaType = post.mediaType || "image";
+        if (!post.image && idx % 6 === 0) {
+          post.type = "VIDEO";
+          post.mediaType = "video";
+          post.video = FALLBACK_VIDEO;
+        }
+      }
+    });
+  }
+
+  function attachCleanVideoPreview(card, post) {
+    if (!card || !post || !post.video) return;
+
+    // Remove any front play icon overlay
+    card.querySelectorAll("span").forEach(sp => {
+      if (sp.textContent.trim() === "▶" || sp.textContent.trim() === "►") {
+        sp.remove();
+      }
+    });
+
+    if (card.dataset.wvPreviewAttached === "1") return;
+    card.dataset.wvPreviewAttached = "1";
+
+    const vid = document.createElement("video");
+    vid.className = "wv-billboard-vid";
+    vid.src = post.video;
+    if (post.image) vid.poster = post.image;
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playsInline = true;
+    vid.setAttribute("playsinline", "");
+    vid.setAttribute("muted", "");
+    vid.loop = false;
+    vid.preload = "auto";
+
+    card.appendChild(vid);
+
+    let stopTimer = null;
+
+    const playPreviewOnce = () => {
+      if (stopTimer) clearTimeout(stopTimer);
+      vid.currentTime = 0;
+      const p = vid.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      stopTimer = setTimeout(() => {
+        vid.pause();
+      }, 3500);
+    };
+
+    vid.addEventListener("loadedmetadata", playPreviewOnce, { once: true });
+    vid.addEventListener("canplay", () => {
+      if (vid.paused && vid.currentTime < 3.5) {
+        playPreviewOnce();
+      }
+    }, { once: true });
+
+    vid.addEventListener("timeupdate", () => {
+      if (vid.currentTime >= 3.5) {
+        vid.pause();
+      }
+    });
+
+    vid.addEventListener("ended", () => {
+      if (stopTimer) clearTimeout(stopTimer);
+      vid.pause();
+    });
+  }
+
+  function refreshGlobePreviews() {
+    ensurePostVideos();
+    const layer = document.getElementById("linkshop-discovery-layer");
+    if (!layer || typeof postById === "undefined") return;
+
+    layer.querySelectorAll(".globe-business").forEach(el => {
+      if (el.classList.contains("background-preview")) return;
+      const post = postById.get(el.dataset.postId);
+      if (!post) return;
+      const card = el.querySelector(".display-card");
+      if (!card) return;
+
+      if (post.video) {
+        attachCleanVideoPreview(card, post);
+      } else {
+        // Picture posts stay strictly as pictures
+        const existingVid = card.querySelector("video");
+        if (existingVid) existingVid.remove();
+      }
+    });
+  }
+
+  // Keep page scroll/zoom locked at (0, 0)
+  function lockPageViewport() {
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+      window.scrollTo(0, 0);
+    }
+    if (document.documentElement.scrollTop !== 0) {
+      document.documentElement.scrollTop = 0;
+    }
+    if (document.body.scrollTop !== 0) {
+      document.body.scrollTop = 0;
+    }
+  }
+
+  document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturechange", e => e.preventDefault(), { passive: false });
+  window.addEventListener("scroll", lockPageViewport, { passive: true });
+
+  ensurePostVideos();
+  refreshGlobePreviews();
+
+  const observer = new MutationObserver(() => {
+    refreshGlobePreviews();
+  });
+
+  const startWatch = () => {
+    const target = document.getElementById("globeViz") || document.body;
+    observer.observe(target, { childList: true, subtree: true });
+    setInterval(() => {
+      refreshGlobePreviews();
+      lockPageViewport();
+    }, 1200);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      ensurePostVideos();
+      refreshGlobePreviews();
+      startWatch();
+    });
+  } else {
+    startWatch();
+  }
+})();
