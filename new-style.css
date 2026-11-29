@@ -1716,3 +1716,46 @@ body {
   pointer-events: none;
   transition: transform 0.06s linear;
 }
+/* ============================================================
+   WORLDVIEW PART 1 FIX — DARK GLOBE & EXOTIC GLOWING BLUE JOYSTICK
+============================================================ */
+
+html,
+body {
+  background-color: #071426 !important;
+}
+
+#globeScreen,
+#globeScreen .world-section,
+#globeScreen .world-stage,
+#globeViz {
+  background: radial-gradient(ellipse at 50% 45%, #0e2947 0%, #071426 70%, #040c18 100%) !important;
+  color: #f4f7ff;
+}
+
+/* Keep My Space daytime sky strictly scoped to #skyViewScreen */
+#globeScreen::before,
+#globeScreen::after,
+#globeScreen .world-stage::before {
+  display: none !important;
+}
+
+/* Glowing exotic sparkling blue joystick */
+.wv-joystick-pad {
+  background:
+    radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.28), rgba(4, 15, 34, 0.88) 72%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+  box-shadow:
+    0 0 16px rgba(14, 165, 233, 0.65),
+    0 0 32px rgba(56, 189, 248, 0.35),
+    inset 0 0 12px rgba(125, 211, 252, 0.25) !important;
+}
+
+.wv-joystick-knob {
+  background:
+    radial-gradient(circle at 32% 28%, #e0f7ff 0%, #38bdf8 42%, #0284c7 85%, #0369a1 100%) !important;
+  box-shadow:
+    0 0 12px #38bdf8,
+    0 0 24px rgba(14, 165, 233, 0.9),
+    0 0 6px #ffffff !important;
+}

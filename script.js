@@ -4029,3 +4029,107 @@ if (document.readyState === "loading") {
     requestAnimationFrame(applyJoystickAndSpin);
   }
 })();
+/* ============================================================
+   WORLDVIEW PART 1 FIX — GLOBE INIT & BILLBOARD PREVIEWS
+============================================================ */
+(function fixPart1GlobeAndPreviews() {
+  function ensureGlobeBooted() {
+    if (typeof initGlobe === "function" && typeof globeInstance !== "undefined" && !globeInstance) {
+      try {
+        initGlobe();
+      } catch (err) {
+        console.warn("Globe init retry:", err);
+      }
+    }
+    const loading = document.querySelector("#globeViz .globe-loading");
+    if (loading && typeof globeInstance !== "undefined" && globeInstance) {
+      loading.style.display = "none";
+    }
+  }
+
+  function syncBillboardMedia() {
+    const layer = document.getElementById("linkshop-discovery-layer");
+    if (!layer || typeof postById === "undefined") return;
+
+    layer.querySelectorAll(".globe-business").forEach(el => {
+      const post = postById.get(el.dataset.postId);
+      if (!post) return;
+
+      const card = el.querySelector(".display-card");
+      if (!card) return;
+
+      let img = card.querySelector("img");
+      if (!img && post.image) {
+        img = document.createElement("img");
+        img.src = post.image;
+        img.alt = post.name || "";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;border-radius:5px;";
+        card.prepend(img);
+      }
+
+      // Remove any front play button overlay on previews
+      card.querySelectorAll("span").forEach(sp => {
+        if (sp.textContent.trim() === "▶") sp.remove();
+      });
+
+      if (post.video && !el.classList.contains("background-preview")) {
+        let vid = card.querySelector("video.wv-billboard-vid");
+        if (!vid) {
+          vid = document.createElement("video");
+          vid.className = "wv-billboard-vid";
+          vid.src = post.video;
+          vid.poster = post.image || "";
+          vid.muted = true;
+          vid.defaultMuted = true;
+          vid.playsInline = true;
+          vid.setAttribute("playsinline", "");
+          vid.preload = "auto";
+          vid.style.cssText =
+            "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none;z-index:1;";
+          card.appendChild(vid);
+
+          vid.addEventListener("loadeddata", () => {
+            vid.play().catch(() => {});
+          });
+
+          vid.addEventListener("timeupdate", () => {
+            if (vid.currentTime >= 4) {
+              vid.pause();
+            }
+          });
+
+          vid.addEventListener("ended", () => {
+            vid.pause();
+            vid.currentTime = 0;
+          });
+        }
+      }
+    });
+  }
+
+  ensureGlobeBooted();
+  syncBillboardMedia();
+
+  const obs = new MutationObserver(() => {
+    ensureGlobeBooted();
+    syncBillboardMedia();
+  });
+
+  const startWatch = () => {
+    const target = document.getElementById("globeViz") || document.body;
+    obs.observe(target, { childList: true, subtree: true });
+    setInterval(() => {
+      ensureGlobeBooted();
+      syncBillboardMedia();
+    }, 1500);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      ensureGlobeBooted();
+      startWatch();
+    });
+  } else {
+    startWatch();
+  }
+})();
