@@ -1,4 +1,4 @@
-:root {Bb
+:root {
   --bg: #071426;
   --panel: #10243d;
   --text: #f4f7ff;
@@ -185,11 +185,6 @@ a {
   z-index: 20;
   isolation: isolate;
 }
-
-/* IMPORTANT:
-   JavaScript positions these elements using screen coordinates.
-   They must be absolutely positioned and centred on those
-   coordinates. */
 
 #linkshop-discovery-layer .globe-business {
   position: absolute !important;
@@ -1489,190 +1484,62 @@ body {
   }
 }
 /* ============================================================
-   WORLDVIEW — FLOATING SKY LAYOUT, MY SPACE & PROFILE STAGE
+   WORLDVIEW PART 1 — VIEWPORT LOCK, DARK GLOBE & BLUE JOYSTICK
 ============================================================ */
 
-.sky-view-screen,
-.profile-screen,
-.search-screen,
-.messages-screen,
-.settings-screen {
-  position: relative;
-  min-height: calc(100vh - 82px);
-  padding: 20px 5% 105px;
-  border: 0 !important;
-  box-shadow: none !important;
+.globe-hint {
+  display: none !important;
 }
 
-/* Remove boxed/rack borders so content floats cleanly on the sky */
-.sky-view-topbar,
-.sky-view-stats,
-.sky-view-activity,
-.sky-view-content,
-.profile-topbar,
-.profile-header,
-.profile-gallery-layout,
-.profile-thumbnail-rack,
-.profile-main-viewer,
-.search-topbar,
-.messages-topbar,
-.settings-topbar,
-.settings-section,
-.business-detail {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
-/* Bright daytime sky & drifting clouds for My Space */
-#skyViewScreen {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 50% 15%, rgba(255, 255, 255, .95), transparent 48%),
-    linear-gradient(180deg, #55b8f5 0%, #83d0fa 35%, #b8e7ff 72%, #e4f6ff 100%);
-  color: #102b48;
-}
-
-#skyViewScreen::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: -35%;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 18% 9% at 15% 25%, rgba(255,255,255,.95), transparent 75%),
-    radial-gradient(ellipse 24% 12% at 22% 24%, rgba(255,255,255,.85), transparent 75%),
-    radial-gradient(ellipse 25% 12% at 72% 20%, rgba(255,255,255,.95), transparent 75%),
-    radial-gradient(ellipse 30% 14% at 58% 60%, rgba(255,255,255,.65), transparent 75%);
-  filter: blur(18px);
-  opacity: .95;
-  animation: wv-day-cloud-drift 55s ease-in-out infinite alternate;
-}
-
-#skyViewScreen > * {
-  position: relative;
-  z-index: 1;
-}
-
-#skyViewScreen p,
-#skyViewScreen span,
-#profileScreen p,
-#profileScreen .profile-gallery-label {
-  color: #1a3f63;
-}
-
-#skyViewScreen button,
-#profileScreen button {
-  color: #102b48;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(16, 43, 72, 0.18);
-  border-radius: 999px;
-  padding: 8px 14px;
-  font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-}
-
-#skyViewScreen .sky-view-topbar button,
-#profileScreen .profile-topbar button {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  display: inline-grid;
-  place-items: center;
-}
-
-/* Left scrollable thumbnail column + Right live preview stage */
-.wv-split-gallery {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  margin-top: 14px;
-}
-
-.wv-thumb-column {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 62vh;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.wv-thumb-btn {
-  width: 100% !important;
-  aspect-ratio: 1 / 1;
-  padding: 0 !important;
-  border-radius: 12px !important;
-  overflow: hidden;
-  border: 2px solid transparent !important;
-  background: rgba(255, 255, 255, 0.4) !important;
-  flex-shrink: 0;
-}
-
-.wv-thumb-btn.active {
-  border-color: #0ea5e9 !important;
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
-}
-
-.wv-thumb-btn img {
+html,
+body {
   width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  padding-bottom: 0 !important;
+  background-color: #071426 !important;
+}
+
+#home {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#globeScreen,
+#globeScreen .world-section {
   height: 100%;
-  object-fit: cover;
-  display: block;
+  overflow: hidden;
+  padding-bottom: 78px !important;
 }
 
-.wv-live-stage {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+#globeScreen .world-stage {
+  height: calc(100% - 86px) !important;
+  min-height: 280px !important;
 }
 
-.wv-live-stage img,
-.wv-live-stage video {
-  width: 100%;
-  max-height: 56vh;
-  object-fit: contain;
-  border-radius: 16px;
-  background: rgba(7, 20, 38, 0.08);
-}
-
-.wv-media-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.bottom-navigation {
-  z-index: 100000;
-}
-/* ============================================================
-   WORLDVIEW PART 1 — DARK GLOBE, FLOATING NAV & JOYSTICK
-============================================================ */
-
-/* Keep globe screen dark, borderless, and free of white/corner boxes */
 #globeScreen,
 #globeScreen .world-section,
 #globeScreen .world-stage,
 #globeViz {
-  background: transparent !important;
+  background: radial-gradient(ellipse at 50% 45%, #0e2947 0%, #071426 70%, #040c18 100%) !important;
+  color: #f4f7ff;
   border: 0 !important;
   box-shadow: none !important;
 }
 
+#globeScreen::before,
+#globeScreen::after,
 #globeScreen .world-stage::before {
   display: none !important;
 }
 
-/* Float bottom nav items cleanly without a solid box bar */
+/* Float bottom nav cleanly without a solid boxed bar */
 .bottom-navigation {
+  z-index: 100000;
   background: transparent !important;
   border-top: 0 !important;
   backdrop-filter: none !important;
@@ -1683,7 +1550,7 @@ body {
   pointer-events: auto;
 }
 
-/* Hide old +, -, reset buttons and use round joystick instead */
+/* Hide old +, -, reset buttons and style glowing exotic blue joystick */
 #globeScreen .globe-controls {
   display: none !important;
 }
@@ -1696,9 +1563,12 @@ body {
   width: 92px;
   height: 92px;
   border-radius: 50%;
-  background: rgba(7, 20, 38, 0.72);
-  border: 1.5px solid rgba(54, 214, 194, 0.55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.28), rgba(4, 15, 34, 0.88) 72%);
+  border: 1.5px solid rgba(56, 189, 248, 0.85);
+  box-shadow:
+    0 0 16px rgba(14, 165, 233, 0.65),
+    0 0 32px rgba(56, 189, 248, 0.35),
+    inset 0 0 12px rgba(125, 211, 252, 0.25);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1710,99 +1580,23 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #6ff7e6, #36d6c2);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  background: radial-gradient(circle at 32% 28%, #e0f7ff 0%, #38bdf8 42%, #0284c7 85%, #0369a1 100%);
+  box-shadow:
+    0 0 12px #38bdf8,
+    0 0 24px rgba(14, 165, 233, 0.9),
+    0 0 6px #ffffff;
   transform: translate(0px, 0px);
   pointer-events: none;
   transition: transform 0.06s linear;
 }
-/* ============================================================
-   WORLDVIEW PART 1 FIX — DARK GLOBE & EXOTIC GLOWING BLUE JOYSTICK
-============================================================ */
 
-html,
-body {
-  background-color: #071426 !important;
-}
-
-#globeScreen,
-#globeScreen .world-section,
-#globeScreen .world-stage,
-#globeViz {
-  background: radial-gradient(ellipse at 50% 45%, #0e2947 0%, #071426 70%, #040c18 100%) !important;
-  color: #f4f7ff;
-}
-
-/* Keep My Space daytime sky strictly scoped to #skyViewScreen */
-#globeScreen::before,
-#globeScreen::after,
-#globeScreen .world-stage::before {
-  display: none !important;
-}
-
-/* Glowing exotic sparkling blue joystick */
-.wv-joystick-pad {
-  background:
-    radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.28), rgba(4, 15, 34, 0.88) 72%) !important;
-  border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
-  box-shadow:
-    0 0 16px rgba(14, 165, 233, 0.65),
-    0 0 32px rgba(56, 189, 248, 0.35),
-    inset 0 0 12px rgba(125, 211, 252, 0.25) !important;
-}
-
-.wv-joystick-knob {
-  background:
-    radial-gradient(circle at 32% 28%, #e0f7ff 0%, #38bdf8 42%, #0284c7 85%, #0369a1 100%) !important;
-  box-shadow:
-    0 0 12px #38bdf8,
-    0 0 24px rgba(14, 165, 233, 0.9),
-    0 0 6px #ffffff !important;
-}
-/* ============================================================
-   WORLDVIEW PART 1 STABILITY — LOCKED VIEWPORT FRAME
-============================================================ */
-
-html,
-body {
+.wv-card-video-preview {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden !important;
-  overscroll-behavior: none;
-  touch-action: manipulation;
-  padding-bottom: 0 !important;
-}
-
-#home {
-  width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  position: relative;
-}
-
-#globeScreen,
-#globeScreen .world-section {
   height: 100%;
-  max-height: 100%;
-  overflow: hidden;
-  padding-bottom: 76px !important;
-}
-
-#globeScreen .world-stage {
-  height: calc(100% - 92px) !important;
-  min-height: 320px !important;
-  max-height: none !important;
-}
-
-.wv-billboard-vid {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  border-radius: 5px !important;
-  pointer-events: none !important;
-  z-index: 2 !important;
+  object-fit: cover;
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 2;
 }

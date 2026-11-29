@@ -341,8 +341,7 @@ const continents = [
   {
     name:"Antarctica",
     lat:-78,lng:20,
-
-  bounds:{minLat:-90,maxLat:-60,minLng:-180,maxLng:180}
+    bounds:{minLat:-90,maxLat:-60,minLng:-180,maxLng:180}
   },
   {
     name:"Asia",
@@ -843,11 +842,6 @@ function positionLocalBillboards(posts) {
 
 /* 14. SMALL GEOGRAPHICAL BACKGROUND PREVIEWS */
 
-/*
-  A stable hash gives the same post a consistent selection order.
-  It does not use random values or change when the globe is still.
-*/
-
 function stablePostHash(id) {
   let hash = 2166136261;
 
@@ -858,14 +852,6 @@ function stablePostHash(id) {
 
   return hash >>> 0;
 }
-
-/*
-  Select previews by screen-space cells.
-
-  This prevents the first 55 geographically nearest posts from
-  clustering in one small part of the globe. Each cell can contribute
-  a post, so previews are distributed over the visible Earth.
-*/
 
 function positionBackgroundPreviews(candidates,pov) {
   if (!overlayLayer) return;
@@ -931,11 +917,6 @@ function positionBackgroundPreviews(candidates,pov) {
     }
   }
 
-  /*
-    Sort the occupied cells in a stable, mixed order rather than
-    creating visible rows of previews.
-  */
-
   const selected = Array.from(cells.values());
 
   selected.sort((a,b) => {
@@ -983,11 +964,6 @@ function positionBackgroundPreviews(candidates,pov) {
     count++;
   }
 }
-
-/*
-  Reposition existing preview elements without replacing them.
-  Each preview remains attached to its original post coordinates.
-*/
 
 function refreshBackgroundPreviewPositions() {
   if (!globeInstance || !overlayLayer || isShowroomOpen) return;
@@ -1039,11 +1015,6 @@ function refreshBackgroundPreviewPositions() {
         return;
       }
 
-      /*
-        Featured billboards always have priority.
-        A small preview hides if it would cover one.
-      */
-
       if (
         overlapsProminentBillboard(
           screen.x,
@@ -1063,11 +1034,6 @@ function refreshBackgroundPreviewPositions() {
 }
 
 /* 15. BACKGROUND CANDIDATES FOR ALL VIEWS */
-
-/*
-  Do not restrict background previews to the immediate local radius.
-  Use posts from the entire visible hemisphere, even when zoomed in.
-*/
 
 function getWorldBackgroundCandidates(pov) {
   const results = [];
@@ -1307,55 +1273,43 @@ function openPost(post) {
   description.textContent = post.description;
 
   const account = document.createElement("p");
-  account.textContent = `Business profile: ${post.demoAccount}`;
+  account.textContent = `Account: ${post.demoAccount}`;
 
-  const saveButton = document.createElement("button");
-  saveButton.type = "button";
-  saveButton.className = "ls-showroom-save";
-  saveButton.textContent = "Save";
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "ls-showroom-save";
+  save.textContent = "Save";
 
   const savedKey = `linkshop-saved-${post.id}`;
 
   try {
     if (localStorage.getItem(savedKey) === "yes") {
-      saveButton.textContent = "Saved";
-      saveButton.classList.add("saved");
+      save.textContent = "Saved";
+      save.classList.add("saved");
     }
-  } catch {}
+  } catch (error) {
+    console.warn("Storage check skipped:",error);
+  }
 
-  saveButton.addEventListener("click",() => {
+  save.addEventListener("click",() => {
     try {
       localStorage.setItem(savedKey,"yes");
-      saveButton.textContent = "Saved";
-      saveButton.classList.add("saved");
-    } catch(error) {
-      console.warn("Could not save this display.",error);
+      save.textContent = "Saved";
+      save.classList.add("saved");
+    } catch (error) {
+      console.warn("Could not save item:",error);
+      save.textContent = "Unable to save";
     }
   });
 
-  info.append(type,heading,location,description,account,saveButton);
+  info.append(type,heading,location,description,account,save);
 
   const image = document.createElement("img");
   image.src = post.image;
   image.alt = post.name;
 
-  const extra = document.createElement("div");
-  extra.className = "ls-showroom-info";
-
-  const coordinates = document.createElement("p");
-  coordinates.textContent =
-    `Business location: ${post.lat.toFixed(5)}, ${post.lng.toFixed(5)}`;
-
-  const demoNote = document.createElement("p");
-  demoNote.textContent = post.isDemo
-    ? "Demonstration business display."
-    : "Business display.";
-
-  extra.append(coordinates,demoNote);
-  body.append(info,image,extra);
+  body.append(info,image);
 }
-
-/* 19. CLOSE THE SHOWROOM */
 
 function closeShowroom() {
   const showroom = document.getElementById("linkshop-showroom");
@@ -1379,2911 +1333,446 @@ function closeShowroom() {
   }
 }
 
-/* 20. WORLD AND LOCAL DISCOVERY */
+/* 19. DISCOVERY UPDATE */
 
 function updateDiscovery(force = false) {
-  if (!globeInstance || !overlayLayer || isShowroomOpen) return;
+  if (!globeInstance || !overlayLayer) return;
+  if (isShowroomOpen) return;
 
   const pov = globeInstance.pointOfView();
-  const altitude = pov.altitude;
-  const level = getDiscoveryLevel(altitude);
+  if (!pov) return;
 
-  const selectionKey = [
-    level,
-    Math.round(pov.lat * 100) / 100,
-    Math.round(pov.lng * 100) / 100,
-    Math.round(altitude * 100) / 100
-  ].join(":");
-
-  if (!force && selectionKey === lastSelection) return;
-
-  lastSelection = selectionKey;
-  clearOverlay();
-
-  let prominent = [];
+  const level = getDiscoveryLevel(pov.altitude);
 
   if (level === "world") {
-    prominent = selectWorldFeatured();
-    prominentIds = new Set(prominent.map(post => post.id));
+    const featured = selectWorldFeatured();
+    const signature = `world:${featured.map(p => p.id).join(",")}`;
 
-    positionWorldBillboards(prominent);
-
-  } else {
-    const candidates = findNearbyPosts(pov,altitude);
-    prominent = selectLocalProminentPosts(candidates);
-
-    prominentIds = new Set(prominent.map(post => post.id));
-    positionLocalBillboards(prominent);
-  }
-
-  /*
-    IMPORTANT:
-    Both worldwide and local views now receive small previews.
-    The local view no longer displays only its seven billboards.
-  */
-
-  const backgroundCandidates = getWorldBackgroundCandidates(pov);
-  positionBackgroundPreviews(backgroundCandidates,pov);
-
-  if (viewLabel) {
-    const labels = {
-      world:"Worldwide discovery",
-      continent:"Continental discovery",
-      country:"Country discovery",
-      region:"Regional discovery",
-      neighbourhood:"Neighbourhood discovery"
-    };
-
-    viewLabel.textContent = labels[level];
-  }
-
-  console.log(
-    "LinkShop discovery:",
-    level,
-    "| Featured displays:",
-    prominent.length,
-    "| Background previews:",
-    overlayLayer.querySelectorAll(".background-preview").length
-  );
-}
-
-/* 21. RESPONSIVE DISPLAY REFRESH */
-
-function scheduleDisplayLayout() {
-  if (layoutFrame) cancelAnimationFrame(layoutFrame);
-
-  layoutFrame = requestAnimationFrame(() => {
-    layoutFrame = null;
-
-    if (!globeInstance || !overlayLayer || isShowroomOpen) return;
-
-    lastSelection = "";
-    updateDiscovery(true);
-  });
-}
-
-/* 22. GLOBE MOVEMENT AND ROTATION CONTROL */
-
-function pauseAutomaticRotation() {
-  if (!globeInstance) return;
-
-  globeInstance.controls().autoRotate = false;
-
-  clearTimeout(interactionTimer);
-  clearTimeout(zoomTimer);
-  clearTimeout(programmaticZoomTimer);
-}
-
-/*
-  Lock rotation immediately when the user crosses into
-  geographical exploration. It cannot restart until Reset.
-*/
-
-function enforceRotationLock() {
-  if (!globeInstance) return;
-
-  const pov = globeInstance.pointOfView();
-
-  if (pov.altitude <= WORLD_ALTITUDE) {
-    rotationLocked = true;
-    globeInstance.controls().autoRotate = false;
-  }
-}
-
-function finishGlobeInteraction() {
-  if (!globeInstance || isShowroomOpen || resetInProgress) return;
-
-  clearTimeout(interactionTimer);
-
-  interactionTimer = setTimeout(() => {
-    if (!globeInstance || isShowroomOpen || resetInProgress) return;
-
-    isUserInteracting = false;
-
-    const pov = globeInstance.pointOfView();
-    const controls = globeInstance.controls();
-
-    enforceRotationLock();
-
-    if (rotationLocked || pov.altitude <= WORLD_ALTITUDE) {
-      controls.autoRotate = false;
-    } else {
-      controls.autoRotate = true;
+    if (!force && signature === lastSelection) {
+      refreshBackgroundPreviewPositions();
+      return;
     }
 
-    lastSelection = "";
-    updateDiscovery(true);
-  },500);
-}
+    lastSelection = signature;
+    prominentIds = new Set(featured.map(p => p.id));
 
-function handleGlobeInteractionStart() {
-  if (!globeInstance || resetInProgress) return;
+    clearOverlay();
+    positionWorldBillboards(featured);
 
-  isUserInteracting = true;
-  pauseAutomaticRotation();
-}
+    const bgCandidates = getWorldBackgroundCandidates(pov);
+    positionBackgroundPreviews(bgCandidates,pov);
 
-function handleGlobeInteractionEnd() {
-  if (!globeInstance || resetInProgress) return;
-
-  finishGlobeInteraction();
-}
-
-function handleZoomActivity() {
-  if (!globeInstance || isShowroomOpen || resetInProgress) return;
-
-  isUserInteracting = true;
-  pauseAutomaticRotation();
-
-  /*
-    Do not wait for the interaction timer to lock rotation.
-    Lock it as soon as the exploration threshold is crossed.
-  */
-
-  enforceRotationLock();
-
-  clearTimeout(zoomTimer);
-
-  zoomTimer = setTimeout(() => {
-    if (!globeInstance || isShowroomOpen || resetInProgress) return;
-
-    isUserInteracting = false;
-
-    const pov = globeInstance.pointOfView();
-    const controls = globeInstance.controls();
-
-    enforceRotationLock();
-
-    if (rotationLocked || pov.altitude <= WORLD_ALTITUDE) {
-      controls.autoRotate = false;
-    } else {
-      controls.autoRotate = true;
-    }
-
-    lastSelection = "";
-    updateDiscovery(true);
-  },500);
-}
-
-/* 23. POPULATION LIGHTS */
-
-const populationLights = cities.map((city,index) => ({
-  id:`POP-${index}`,
-  city:city[0],
-  country:city[1],
-  lat:city[2],
-  lng:city[3],
-  activity:index % 4 === 0 ? 1.5 : 1
-}));
-
-/* 24. INITIALIZE THE GLOBE */
-
-function createGlobe() {
-  if (!globeContainer || typeof Globe !== "function") {
-    console.error("Globe library or globe container is missing.");
+    if (viewLabel) viewLabel.textContent = "World";
     return;
   }
 
+  const nearby = findNearbyPosts(pov,pov.altitude);
+  const localPosts = selectLocalProminentPosts(nearby);
+  const signature = `${level}:${localPosts.map(p => p.id).join(",")}`;
+
+  if (!force && signature === lastSelection) {
+    refreshBackgroundPreviewPositions();
+    return;
+  }
+
+  lastSelection = signature;
+  prominentIds = new Set(localPosts.map(p => p.id));
+
+  clearOverlay();
+  positionLocalBillboards(localPosts);
+
+  const bgCandidates = getWorldBackgroundCandidates(pov);
+  positionBackgroundPreviews(bgCandidates,pov);
+
+  if (viewLabel) {
+    viewLabel.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+  }
+}
+
+function scheduleDiscoveryUpdate(force = false) {
+  if (layoutFrame) cancelAnimationFrame(layoutFrame);
+  layoutFrame = requestAnimationFrame(() => {
+    layoutFrame = null;
+    updateDiscovery(force);
+  });
+}
+
+/* 20. GLOBE INITIALIZATION */
+
+function initGlobe() {
+  if (!globeContainer || typeof Globe !== "function") return;
+
   addShowroomStyles();
+  createOverlayLayer();
 
   globeInstance = Globe()(globeContainer)
-    .globeImageUrl(
-      "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
-    )
-    .bumpImageUrl(
-      "https://unpkg.com/three-globe/example/img/earth-topology.png"
-    )
+    .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
+    .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
     .backgroundColor("rgba(0,0,0,0)")
     .showAtmosphere(true)
-    .atmosphereColor("#38bdf8")
-    .atmosphereAltitude(0.18)
+    .atmosphereColor("#36d6c2")
+    .atmosphereAltitude(0.14);
 
-    .pointsData(allPosts)
-    .pointLat(post => post.lat)
-    .pointLng(post => post.lng)
-    .pointAltitude(0.006)
-    .pointRadius(0.012)
-    .pointColor(() => "#5ce5ff")
-    .pointsMerge(true)
+  const controls = globeInstance.controls();
+  if (controls) {
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.rotateSpeed = 0.65;
+    controls.zoomSpeed = 0.8;
+    controls.minDistance = 125;
+    controls.maxDistance = 520;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.4;
 
-    .ringsData(populationLights)
-    .ringLat(city => city.lat)
-    .ringLng(city => city.lng)
-    .ringColor(() => t => `rgba(55,215,255,${1 - t})`)
-    .ringMaxRadius(city => city.activity * 2.5)
-    .ringPropagationSpeed(() => 0.65)
-    .ringRepeatPeriod(() => 1700)
+    controls.addEventListener("start",() => {
+      isUserInteracting = true;
+      controls.autoRotate = false;
+      clearTimeout(interactionTimer);
+    });
 
-    .labelsData(
-      cities.map(city => ({
-        city:city[0],
-        lat:city[2],
-        lng:city[3]
-      }))
-    )
-    .labelLat(city => city.lat)
-    .labelLng(city => city.lng)
-    .labelText(city => city.city)
-    .labelSize(0.42)
-    .labelDotRadius(0.1)
-    .labelColor(() => "rgba(190,235,255,.9)")
-    .labelResolution(2);
-
-  const loading = globeContainer.querySelector(".globe-loading");
-  if (loading) loading.remove();
+    controls.addEventListener("end",() => {
+      isUserInteracting = false;
+      clearTimeout(interactionTimer);
+      interactionTimer = setTimeout(() => {
+        if (!rotationLocked && !isShowroomOpen) {
+          const currentPov = globeInstance.pointOfView();
+          if (currentPov && currentPov.altitude > WORLD_ALTITUDE) {
+            controls.autoRotate = true;
+          }
+        }
+        scheduleDiscoveryUpdate(true);
+      },1200);
+    });
+  }
 
   globeInstance.pointOfView(INITIAL_VIEW,0);
 
-  const controls = globeInstance.controls();
+  const loading = globeContainer.querySelector(".globe-loading");
+  if (loading) loading.style.display = "none";
 
-  controls.enableDamping = false;
-  controls.rotateSpeed = 0.075;
-  controls.zoomSpeed = 0.075;
-  controls.enablePan = false;
-  controls.minDistance = 101;
-  controls.maxDistance = 550;
-
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.15;
-
-  controls.addEventListener("start",handleGlobeInteractionStart);
-  controls.addEventListener("end",handleGlobeInteractionEnd);
-
-  /*
-    This listener only moves the existing preview elements.
-    It does not create new posts or replace their content.
-  */
-
-  controls.addEventListener("change",() => {
-    if (rotationLocked) {
-      controls.autoRotate = false;
-    }
-
-    refreshBackgroundPreviewPositions();
-  });
-
-  globeInstance.onZoom(handleZoomActivity);
-
-  requestAnimationFrame(() => {
-    createOverlayLayer();
-
-    requestAnimationFrame(() => {
-      lastSelection = "";
-      updateDiscovery(true);
-    });
-  });
+  updateDiscovery(true);
 
   window.addEventListener("resize",() => {
-    if (!globeInstance) return;
-
-    globeInstance
-      .width(globeContainer.clientWidth)
-      .height(globeContainer.clientHeight);
-
-    scheduleDisplayLayout();
+    if (!globeInstance || !globeContainer) return;
+    globeInstance.width(globeContainer.clientWidth);
+    globeInstance.height(globeContainer.clientHeight);
+    scheduleDiscoveryUpdate(true);
   });
 }
 
-/* 25. CONTROLLED ZOOM */
-
-function changeZoom(multiplier) {
-  if (!globeInstance || isShowroomOpen) return;
-
-  const controls = globeInstance.controls();
-  const pov = globeInstance.pointOfView();
-
-  pauseAutomaticRotation();
-  isUserInteracting = true;
-
-  const nextAltitude = Math.max(
-    0.08,
-    Math.min(5.5,pov.altitude * multiplier)
-  );
-
-  /*
-    Crossing the threshold locks rotation immediately,
-    even while the zoom animation is still running.
-  */
-
-  if (nextAltitude <= WORLD_ALTITUDE) {
-    rotationLocked = true;
-    controls.autoRotate = false;
-  }
-
-  globeInstance.pointOfView(
-    {
-      lat:pov.lat,
-      lng:pov.lng,
-      altitude:nextAltitude
-    },
-    650
-  );
-
-  clearTimeout(programmaticZoomTimer);
-
-  programmaticZoomTimer = setTimeout(() => {
-    if (!globeInstance || isShowroomOpen || resetInProgress) return;
-
-    isUserInteracting = false;
-
-    const finalPOV = globeInstance.pointOfView();
-
-    enforceRotationLock();
-
-    if (rotationLocked || finalPOV.altitude <= WORLD_ALTITUDE) {
-      controls.autoRotate = false;
-    } else {
-      controls.autoRotate = true;
-    }
-
-    lastSelection = "";
-    updateDiscovery(true);
-  },750);
+if (closeDetailButton && detailPanel) {
+  closeDetailButton.addEventListener("click",() => {
+    detailPanel.hidden = true;
+  });
 }
 
-zoomInButton?.addEventListener("click",() => changeZoom(0.82));
-zoomOutButton?.addEventListener("click",() => changeZoom(1.22));
-
-/* 26. RESET THE GLOBE */
-
-resetButton?.addEventListener("click",() => {
-  if (!globeInstance) return;
-
-  if (isShowroomOpen) closeShowroom();
-
-  const controls = globeInstance.controls();
-
-  resetInProgress = true;
-  isUserInteracting = false;
-
-  clearTimeout(interactionTimer);
-  clearTimeout(zoomTimer);
-  clearTimeout(programmaticZoomTimer);
-
-  rotationLocked = false;
-  controls.autoRotate = false;
-
-  globeInstance.pointOfView(INITIAL_VIEW,850);
-
-  setTimeout(() => {
+if (zoomInButton) {
+  zoomInButton.addEventListener("click",() => {
     if (!globeInstance) return;
+    const pov = globeInstance.pointOfView();
+    globeInstance.pointOfView({
+      lat:pov.lat,
+      lng:pov.lng,
+      altitude:Math.max(0.25,pov.altitude * 0.72)
+    },500);
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(() => scheduleDiscoveryUpdate(true),550);
+  });
+}
 
-    resetInProgress = false;
-    rotationLocked = false;
-    isUserInteracting = false;
+if (zoomOutButton) {
+  zoomOutButton.addEventListener("click",() => {
+    if (!globeInstance) return;
+    const pov = globeInstance.pointOfView();
+    globeInstance.pointOfView({
+      lat:pov.lat,
+      lng:pov.lng,
+      altitude:Math.min(4.0,pov.altitude * 1.35)
+    },500);
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(() => scheduleDiscoveryUpdate(true),550);
+  });
+}
 
-    lastSelection = "";
-    updateDiscovery(true);
-
-    controls.autoRotate = true;
-  },900);
-});
-
-/* 27. EXISTING DETAIL PANEL CONTROL */
-
-closeDetailButton?.addEventListener("click",() => {
-  if (detailPanel) detailPanel.hidden = true;
-});
-
-/* 28. START */
-
-function startLinkShop() {
-  createGlobe();
+if (resetButton) {
+  resetButton.addEventListener("click",() => {
+    if (!globeInstance || resetInProgress) return;
+    resetInProgress = true;
+    globeInstance.pointOfView(INITIAL_VIEW,900);
+    clearTimeout(programmaticZoomTimer);
+    programmaticZoomTimer = setTimeout(() => {
+      resetInProgress = false;
+      scheduleDiscoveryUpdate(true);
+    },950);
+  });
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded",startLinkShop,{once:true});
+  document.addEventListener("DOMContentLoaded",initGlobe);
 } else {
-  startLinkShop();
+  initGlobe();
 }
-
-/* =========================================================
-   WORLDVIEW SOCIAL INTEGRATION
-   Add this below the original WORLDVIEW globe engine.
-   The original globe, posts, rotation and zoom are preserved.
-========================================================= */
-
-(function () {
-  "use strict";
-
-  const $ = id => document.getElementById(id);
-
-  let activeCreatorPosts = [];
-  let activePersonalPosts = [];
-  let searchActions = [];
-  let noticeTimer = null;
-
-  const samplePersonalPosts = [
-    {
-      image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200",
-      caption: "Discovering beautiful places and new experiences.",
-      type: "Photo"
-    },
-    {
-      image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1200",
-      caption: "Every place has a story worth exploring.",
-      type: "Photo"
-    },
-    {
-      image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1200",
-      caption: "A moment from the world around us.",
-      type: "Photo"
-    },
-    {
-      image: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1200",
-      caption: "New views. New places. New memories.",
-      type: "Photo"
-    }
-  ];
-
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
-    })[char]);
-  }
-
-  function showNotice(message) {
-    let notice = $("worldviewNotice");
-
-    if (!notice) {
-      notice = document.createElement("div");
-      notice.id = "worldviewNotice";
-      document.body.appendChild(notice);
-    }
-
-    notice.textContent = message;
-    Object.assign(notice.style, {
-      position: "fixed",
-      left: "50%",
-      bottom: "90px",
-      transform: "translateX(-50%)",
-      zIndex: "99999",
-      background: "#18243c",
-      color: "#fff",
-      padding: "12px 18px",
-      borderRadius: "12px",
-      fontSize: "14px",
-      boxShadow: "0 5px 25px #0006",
-      maxWidth: "85%",
-      textAlign: "center"
-    });
-
-    clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => notice.remove(), 2600);
-  }
-
-  /* ---------- SCREEN NAVIGATION ---------- */
-
-  function showScreen(screen) {
-    const globeScreen = $("globeScreen");
-    const profileScreen = $("profileScreen");
-    const searchScreen = $("searchScreen");
-
-    [globeScreen, profileScreen, searchScreen].forEach(element => {
-      if (element) {
-        element.hidden = true;
-        element.style.display = "none";
-      }
-    });
-
-    const selected = screen === "profile"
-      ? profileScreen
-      : screen === "search"
-        ? searchScreen
-        : globeScreen;
-
-    if (selected) {
-      selected.hidden = false;
-      selected.style.display = "block";
-    }
-
-    const bottomNavigation = $("bottomNavigation");
-    if (bottomNavigation) {
-      bottomNavigation.style.display =
-        screen === "search" ? "none" : "";
-    }
-
-    if (screen === "globe") {
-      if (typeof updateDiscovery === "function") {
-        try { updateDiscovery(true); } catch (error) {
-          console.warn("WORLDVIEW discovery update:", error);
-        }
-      }
-    }
-  }
-
-  function returnToGlobe() {
-    showScreen("globe");
-  }
-
-  /* ---------- CLOUD / SKY ATMOSPHERE ---------- */
-
-  function addWorldviewStyles() {
-    if ($("worldviewSocialStyles")) return;
-
-    const style = document.createElement("style");
-    style.id = "worldviewSocialStyles";
-
-    style.textContent = `
-      #globeViz {
-        position: relative;
-        isolation: isolate;
-      }
-
-      #worldviewCloudLayer {
-        position: absolute;
-        inset: -12%;
-        z-index: 0;
-        pointer-events: none;
-        overflow: hidden;
-        opacity: .32;
-        background:
-          radial-gradient(ellipse at 18% 30%,
-            rgba(180,205,255,.20), transparent 30%),
-          radial-gradient(ellipse at 78% 25%,
-            rgba(210,225,255,.16), transparent 28%),
-          radial-gradient(ellipse at 55% 80%,
-            rgba(120,160,220,.14), transparent 35%);
-        animation: worldviewCloudDrift 45s ease-in-out infinite alternate;
-      }
-
-      #globeViz canvas {
-        position: relative;
-        z-index: 1;
-      }
-
-      @keyframes worldviewCloudDrift {
-        from { transform: translate3d(-2%,0,0) scale(1); }
-        to { transform: translate3d(3%,2%,0) scale(1.08); }
-      }
-
-      #profileScreen {
-        position: relative;
-        min-height: 100%;
-        overflow-y: auto;
-        isolation: isolate;
-        color: #fff;
-        background:
-          radial-gradient(ellipse at 15% 10%, #263d68 0%, transparent 42%),
-          radial-gradient(ellipse at 85% 65%, #26304f 0%, transparent 45%),
-          linear-gradient(145deg, #071326, #101d35 55%, #080f20);
-      }
-
-      #profileScreen::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        opacity: .35;
-        background:
-          radial-gradient(ellipse at 30% 30%, #829dc9 0%, transparent 28%),
-          radial-gradient(ellipse at 75% 75%, #536e9e 0%, transparent 30%);
-        animation: worldviewProfileSky 30s ease-in-out infinite alternate;
-      }
-
-      @keyframes worldviewProfileSky {
-        from { transform: translateX(-3%) translateY(0); }
-        to { transform: translateX(3%) translateY(2%); }
-      }
-
-      #worldviewProfileContent {
-        position: relative;
-        z-index: 2;
-        box-sizing: border-box;
-        width: 100%;
-        max-width: 1050px;
-        margin: 0 auto;
-        padding: 22px 16px 110px;
-        color: #fff;
-      }
-
-      .wv-profile-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 24px;
-      }
-
-      .wv-profile-top button,
-      .wv-profile-action {
-        border: 1px solid #ffffff35;
-        color: #fff;
-        background: #ffffff12;
-        border-radius: 12px;
-        padding: 10px 14px;
-        cursor: pointer;
-      }
-
-      .wv-profile-heading {
-        display: flex;
-        align-items: center;
-        gap: 15px;
-        margin-bottom: 20px;
-      }
-
-      .wv-profile-avatar {
-        width: 66px;
-        height: 66px;
-        flex: 0 0 66px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        background: linear-gradient(135deg,#718dca,#a6bce8);
-        color: #09162c;
-        font-size: 25px;
-        font-weight: 800;
-        border: 2px solid #ffffff80;
-      }
-
-      .wv-profile-heading h2 {
-        margin: 0 0 5px;
-        font-size: 21px;
-      }
-
-      .wv-profile-heading p {
-        margin: 0;
-        color: #c5d0e4;
-        font-size: 13px;
-      }
-
-      .wv-profile-bio {
-        color: #d9e2f2;
-        line-height: 1.5;
-        margin: 12px 0 18px;
-      }
-
-      .wv-profile-actions {
-        display: flex;
-        gap: 9px;
-        flex-wrap: wrap;
-        margin-bottom: 25px;
-      }
-
-      .wv-profile-count {
-        color: #cbd7eb;
-        font-size: 13px;
-        margin: 15px 0;
-      }
-
-      .wv-gallery {
-        display: flex;
-        align-items: stretch;
-        gap: 12px;
-        min-height: 340px;
-        max-height: 70vh;
-      }
-
-      .wv-thumbnails {
-        width: 82px;
-        flex: 0 0 82px;
-        display: flex;
-        flex-direction: column;
-        gap: 9px;
-        overflow-y: auto;
-        padding-right: 3px;
-      }
-
-      .wv-thumbnail {
-        width: 76px;
-        height: 76px;
-        flex: 0 0 76px;
-        padding: 0;
-        overflow: hidden;
-        border-radius: 10px;
-        border: 2px solid transparent;
-        background: #ffffff15;
-        cursor: pointer;
-      }
-
-      .wv-thumbnail.active {
-        border-color: #a9c4ff;
-      }
-
-      .wv-thumbnail img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-
-      .wv-main-viewer {
-        flex: 1;
-        min-width: 0;
-        min-height: 260px;
-        overflow: hidden;
-        border-radius: 15px;
-        background: #050b16;
-        border: 1px solid #ffffff25;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .wv-main-viewer img {
-        width: 100%;
-        flex: 1;
-        min-height: 0;
-        object-fit: contain;
-        background: #050b16;
-      }
-
-      .wv-main-caption {
-        padding: 12px;
-        color: #e0e8f7;
-        font-size: 13px;
-        background: #0b1629;
-      }
-
-      #globalSearchResults {
-        padding: 10px 0 100px;
-      }
-
-      .wv-search-section {
-        color: #91a9d1;
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: uppercase;
-        margin: 18px 0 8px;
-      }
-
-      .wv-search-result {
-        width: 100%;
-        display: block;
-        text-align: left;
-        padding: 13px 12px;
-        margin-bottom: 7px;
-        border: 1px solid #ffffff20;
-        border-radius: 12px;
-        background: #ffffff0d;
-        color: inherit;
-        cursor: pointer;
-      }
-
-      .wv-search-result small {
-        display: block;
-        opacity: .7;
-        margin-top: 4px;
-      }
-
-      #worldviewSearchSubmit {
-        display: block;
-        width: 100%;
-        margin-top: 10px;
-        padding: 12px;
-        border: 0;
-        border-radius: 12px;
-        background: #829fd5;
-        color: #071326;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      @media (max-width: 520px) {
-        .wv-gallery { min-height: 300px; }
-        .wv-thumbnails { width: 68px; flex-basis: 68px; }
-        .wv-thumbnail { width: 62px; height: 62px; flex-basis: 62px; }
-      }
-    `;
-
-    document.head.appendChild(style);
-
-    const globe = $("globeViz");
-    if (globe && !$("worldviewCloudLayer")) {
-      const clouds = document.createElement("div");
-      clouds.id = "worldviewCloudLayer";
-      globe.prepend(clouds);
-    }
-  }
-
-  /* ---------- PROFILE GALLERY ---------- */
-
-  function buildGallery(posts, ownerName, bio, personal) {
-    const screen = $("profileScreen");
-    if (!screen) {
-      showNotice("The profile screen is missing from index.html.");
-      return;
-    }
-
-    const content = document.createElement("div");
-    content.id = "worldviewProfileContent";
-
-    const safeName = escapeHTML(ownerName);
-    const safeBio = escapeHTML(bio);
-    const firstLetter = escapeHTML((ownerName || "W").charAt(0).toUpperCase());
-
-    content.innerHTML = `
-      <div class="wv-profile-top">
-        <button type="button" id="wvProfileBack">← Back to Explore</button>
-        <strong>${personal ? "My Space" : "Public Profile"}</strong>
-        <button type="button" id="wvProfileSettings">Settings</button>
-      </div>
-
-      <div class="wv-profile-heading">
-        <div class="wv-profile-avatar">${firstLetter}</div>
-        <div>
-          <h2>${safeName}</h2>
-          <p>${personal ? "Your WORLDVIEW space" : "WORLDVIEW public profile"}</p>
-        </div>
-      </div>
-
-      <div class="wv-profile-bio">${safeBio}</div>
-
-      <div class="wv-profile-actions">
-        <button class="wv-profile-action" type="button" id="wvProfileMessages">
-          Messages
-        </button>
-      </div>
-
-      <div class="wv-profile-count">${posts.length} ${posts.length === 1 ? "post" : "posts"}</div>
-
-      <div class="wv-gallery">
-        <div class="wv-thumbnails" id="wvThumbnails"></div>
-        <div class="wv-main-viewer" id="wvMainViewer"></div>
-      </div>
-    `;
-
-    const oldContent = $("worldviewProfileContent");
-    if (oldContent) oldContent.remove();
-
-    screen.appendChild(content);
-
-    const thumbnails = $("wvThumbnails");
-    const viewer = $("wvMainViewer");
-
-    function selectPost(index) {
-      const post = posts[index];
-      if (!post) return;
-
-      thumbnails.querySelectorAll(".wv-thumbnail").forEach((button, i) => {
-        button.classList.toggle("active", i === index);
-      });
-
-      viewer.innerHTML = `
-        <img src="${escapeHTML(post.image || "")}" alt="WORLDVIEW post"
-          onerror="this.style.display='none';">
-        <div class="wv-main-caption">${escapeHTML(post.caption || post.city || "WORLDVIEW post")}</div>
-      `;
-    }
-
-    posts.forEach((post, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "wv-thumbnail";
-      button.setAttribute("aria-label", "Open post " + (index + 1));
-
-      const img = document.createElement("img");
-      img.src = post.image || "";
-      img.alt = "Post thumbnail";
-      button.appendChild(img);
-
-      button.addEventListener("click", () => selectPost(index));
-      thumbnails.appendChild(button);
-    });
-
-    if (posts.length) {
-      selectPost(0);
-    } else {
-      viewer.innerHTML = `
-        <div style="padding:25px;color:#dce6f8">
-          No posts to display yet.
-        </div>
-      `;
-    }
-
-    $("wvProfileBack").addEventListener("click", returnToGlobe);
-    $("wvProfileSettings").addEventListener("click", () => {
-      showNotice("Settings are coming soon.");
-    });
-    $("wvProfileMessages").addEventListener("click", () => {
-      showNotice("Messages are coming soon.");
-    });
-
-    showScreen("profile");
-  }
-
-  function openMySpace() {
-    activePersonalPosts = samplePersonalPosts.map(post => ({ ...post }));
-
-    buildGallery(
-      activePersonalPosts,
-      "My WORLDVIEW",
-      "Your personal space to share photos, videos, experiences and moments from around the world. These are sample posts for preview.",
-      true
-    );
-  }
-
-  function getCreatorName(post) {
-    const account = post && post.demoAccount
-      ? String(post.demoAccount)
-      : "WORLDVIEW Member";
-
-    return account.charAt(0) === "@"
-      ? account
-      : "@" + account;
-  }
-
-  function openCreatorProfile(post) {
-    if (!post) return;
-
-    const creator = post.demoAccount || "WORLDVIEW Member";
-    const posts = Array.isArray(allPosts)
-      ? allPosts.filter(item => item.demoAccount === creator && item.image)
-      : [];
-
-    activeCreatorPosts = posts.length ? posts : [post];
-
-    buildGallery(
-      activeCreatorPosts.map(item => ({
-        image: item.image,
-        caption: [item.city, item.country, item.category].filter(Boolean).join(" · ")
-      })),
-      getCreatorName(post),
-      "Public posts shared on WORLDVIEW.",
-      false
-    );
-  }
-
-  /* Globe post clicks now open public creator profiles.
-     Original showroom functions remain in the original engine. */
-  if (typeof openPost === "function") {
-    openPost = function (post) {
-      openCreatorProfile(post);
-    };
-  }
-
-  /* ---------- SEARCH ---------- */
-
-  function getCityParts(city) {
-    if (Array.isArray(city)) {
-      return {
-        name: city[0] || "",
-        country: city[1] || "",
-        lat: Number(city[2]),
-        lng: Number(city[3])
-      };
-    }
-
-    return {
-      name: city.name || city.city || "",
-      country: city.country || "",
-      lat: Number(city.lat),
-      lng: Number(city.lng)
-    };
-  }
-
-  function findPlaces(query) {
-    if (!query || !Array.isArray(cities)) return [];
-
-    const term = query.toLowerCase();
-
-    return cities
-      .map(getCityParts)
-      .filter(place =>
-        (place.name + " " + place.country).toLowerCase().includes(term)
-      )
-      .slice(0, 12);
-  }
-
-  function findPosts(query) {
-    if (!query || !Array.isArray(allPosts)) return [];
-
-    const term = query.toLowerCase();
-
-    return allPosts.filter(post => {
-      const searchable = [
-        post.city,
-        post.country,
-        post.category,
-        post.demoAccount,
-        post.caption,
-        post.description
-      ].filter(Boolean).join(" ").toLowerCase();
-
-      return searchable.includes(term);
-    }).slice(0, 12);
-  }
-
-  function goToPlace(place) {
-    if (!place) return;
-
-    showScreen("globe");
-
-    if (typeof globeInstance !== "undefined" &&
-        globeInstance &&
-        Number.isFinite(place.lat) &&
-        Number.isFinite(place.lng)) {
-      globeInstance.pointOfView({
-        lat: place.lat,
-        lng: place.lng,
-        altitude: 1.6
-      }, 1400);
-    }
-
-    if (typeof updateDiscovery === "function") {
-      setTimeout(() => {
-        try { updateDiscovery(true); } catch (error) {
-          console.warn(error);
-        }
-      }, 1500);
-    }
-  }
-
-  function renderSearchResults(query) {
-    const results = $("globalSearchResults");
-    if (!results) return;
-
-    results.innerHTML = "";
-    searchActions = [];
-
-    if (!query.trim()) {
-      results.innerHTML = `<p style="opacity:.7">Search for a country, city, person or public post.</p>`;
-      return;
-    }
-
-    const places = findPlaces(query);
-    const posts = findPosts(query);
-
-    function addSection(title) {
-      const heading = document.createElement("div");
-      heading.className = "wv-search-section";
-      heading.textContent = title;
-      results.appendChild(heading);
-    }
-
-    function addResult(title, subtitle, action) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "wv-search-result";
-      button.innerHTML = `<strong>${escapeHTML(title)}</strong><small>${escapeHTML(subtitle)}</small>`;
-      button.addEventListener("click", action);
-      results.appendChild(button);
-      searchActions.push(action);
-    }
-
-    if (places.length) {
-      addSection("Places");
-
-      places.forEach(place => {
-        addResult(
-          place.name,
-          place.country,
-          () => goToPlace(place)
-        );
-      });
-    }
-
-    if (posts.length) {
-      addSection("People and public posts");
-
-      const seenCreators = new Set();
-
-      posts.forEach(post => {
-        const creator = String(post.demoAccount || "WORLDVIEW Member");
-
-        if (seenCreators.has(creator)) return;
-        seenCreators.add(creator);
-
-        addResult(
-          getCreatorName(post),
-          [post.city, post.country, post.category].filter(Boolean).join(" · "),
-          () => openCreatorProfile(post)
-        );
-      });
-    }
-
-    if (!places.length && !posts.length) {
-      results.innerHTML = `<p style="opacity:.7">No matching places or public posts found.</p>`;
-    }
-  }
-
-  function openSearch(initialValue) {
-    showScreen("search");
-
-    const input = $("globalSearchInput");
-    if (input) {
-      input.value = initialValue || "";
-      renderSearchResults(input.value);
-      setTimeout(() => input.focus(), 80);
-    }
-  }
-
-  function submitSearch() {
-    const input = $("globalSearchInput");
-    if (!input) return;
-
-    const query = input.value.trim();
-    if (!query) return;
-
-    const places = findPlaces(query);
-    const posts = findPosts(query);
-
-    if (places.length) {
-      goToPlace(places[0]);
-    } else if (posts.length) {
-      openCreatorProfile(posts[0]);
-    } else {
-      showNotice("No matching results found.");
-    }
-  }
-
-  function setupSearch() {
-    const globalInput = $("globalSearchInput");
-    const navInput = $("navSearchInput");
-    const results = $("globalSearchResults");
-
-    if (globalInput) {
-      globalInput.addEventListener("input", () => {
-        renderSearchResults(globalInput.value);
-      });
-
-      globalInput.addEventListener("keydown", event => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          submitSearch();
-        }
-      });
-
-      if (! $("worldviewSearchSubmit")) {
-        const button = document.createElement("button");
-        button.id = "worldviewSearchSubmit";
-        button.type = "button";
-        button.textContent = "Search";
-        button.addEventListener("click", submitSearch);
-        globalInput.insertAdjacentElement("afterend", button);
-      }
-    }
-
-    if (navInput) {
-      navInput.addEventListener("focus", () => {
-        openSearch(navInput.value);
-      });
-
-      navInput.addEventListener("input", () => {
-        openSearch(navInput.value);
-      });
-
-      navInput.addEventListener("keydown", event => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          openSearch(navInput.value);
-          submitSearch();
-        }
-      });
-    }
-
-    if (!globalInput || !results) {
-      console.warn("WORLDVIEW: Search elements were not found. Check index.html IDs.");
-    }
-  }
-
-  /* ---------- BOTTOM NAVIGATION ---------- */
-
-  function setupNavigation() {
-    const explore = $("navExplore");
-    const profile = $("navProfile");
-
-    if (explore) {
-      explore.addEventListener("click", returnToGlobe);
-    }
-
-    if (profile) {
-      profile.addEventListener("click", openMySpace);
-    }
-
-    const profileBack = $("profileBack");
-    if (profileBack) profileBack.addEventListener("click", returnToGlobe);
-
-    const searchBack = $("searchBack");
-    if (searchBack) searchBack.addEventListener("click", returnToGlobe);
-  }
-
-  /* ---------- START ---------- */
-
-  function startSocialIntegration() {
-    addWorldviewStyles();
-    setupNavigation();
-    setupSearch();
-
-    const globe = $("globeViz");
-    if (globe && !$("worldviewCloudLayer")) {
-      const clouds = document.createElement("div");
-      clouds.id = "worldviewCloudLayer";
-      globe.prepend(clouds);
-    }
-
-    showScreen("globe");
-
-    console.log("WORLDVIEW social integration loaded.");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startSocialIntegration);
-  } else {
-    startSocialIntegration();
-  }
-
-})();
-
 /* ============================================================
-   WORLDVIEW — FINAL DISCOVERY DISPLAY CORRECTIONS
-   Paste this entire block at the VERY END of script.js.
-   Preserves the existing globe and social integration.
+   WORLDVIEW PART 1 — JOYSTICK, VIDEO PREVIEWS & FRAME LOCK
 ============================================================ */
-
-(function () {
+(function worldviewPart1Engine() {
   "use strict";
 
-  /* 1. IMPROVE NEIGHBOURHOOD DISCOVERY RADIUS */
+  const PREVIEW_VIDEO_URL =
+    "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
-  getDiscoveryRadius = function (altitude) {
-    if (altitude <= 0.48) return 4;
+  // Tag selected generated posts as video posts so both globe billboards and gallery viewers have real video previews
+  function seedVideoPosts() {
+    if (typeof allPosts === "undefined" || !Array.isArray(allPosts)) return;
 
-    return Math.max(1.5, Math.min(45, altitude * 5.5));
-  };
-
-  /* 2. IMPROVE LOCAL BILLBOARD PLACEMENT */
-
-  positionLocalBillboards = function (posts) {
-    if (!overlayLayer || !posts.length) return;
-
-    const width = globeContainer.clientWidth;
-    const height = globeContainer.clientHeight;
-
-    if (!width || !height) return;
-
-    const dimensions = getCardDimensions("local");
-    const mobile = width <= 650;
-    const pov = globeInstance.pointOfView();
-
-    const placed = [];
-
-    const items = posts.map(post => {
-      const anchor = getScreenPosition(post.lat, post.lng, 0.02);
-
-      return anchor ? { post, anchor } : null;
-    }).filter(Boolean);
-
-    items.sort((a, b) => {
-      const da = distanceBetween(
-        pov.lat, pov.lng, a.post.lat, a.post.lng
-      );
-
-      const db = distanceBetween(
-        pov.lat, pov.lng, b.post.lat, b.post.lng
-      );
-
-      return da - db;
-    });
-
-    const candidates = getLocalCandidates(width, height);
-
-    /* Add more fallback positions across the screen. */
-
-    const fallbackCandidates = [];
-
-    const columns = mobile ? 4 : 6;
-    const rows = mobile ? 5 : 5;
-
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        fallbackCandidates.push({
-          x: width * (column + 0.5) / columns,
-          y: height * (row + 0.5) / rows
-        });
-      }
-    }
-
-    for (const item of items) {
-      let best = null;
-      let bestScore = Infinity;
-
-      const positions = candidates.map(([dx, dy]) => ({
-        x: item.anchor.x + dx,
-        y: item.anchor.y + dy,
-        geographical: true
-      }));
-
-      fallbackCandidates.forEach(position => {
-        positions.push({
-          x: position.x,
-          y: position.y,
-          geographical: false
-        });
-      });
-
-      for (const position of positions) {
-        const cardX = position.x;
-        const cardY = position.y;
-
-        const rect = {
-          left: cardX - dimensions.width / 2,
-          right: cardX + dimensions.width / 2,
-          top: cardY - dimensions.height / 2,
-          bottom: cardY + dimensions.height / 2
-        };
-
-        const outside =
-          Math.max(0, -rect.left) +
-          Math.max(0, rect.right - width) +
-          Math.max(0, -rect.top) +
-          Math.max(0, rect.bottom - height);
-
-        if (outside > 0) continue;
-
-        let collision = false;
-
-        for (const other of placed) {
-          if (rectanglesOverlap(rect, other.rect, 8)) {
-            collision = true;
-            break;
-          }
-        }
-
-        if (collision) continue;
-
-        const distance = Math.hypot(
-          cardX - item.anchor.x,
-          cardY - item.anchor.y
-        );
-
-        const score = distance +
-          (position.geographical ? 0 : 180);
-
-        if (score < bestScore) {
-          bestScore = score;
-          best = { x: cardX, y: cardY, rect };
-        }
-      }
-
-      if (!best) continue;
-
-      const element = createDisplayElement(item.post, "local");
-
-      element.style.width = `${dimensions.width}px`;
-      element.style.height = `${dimensions.height}px`;
-
-      setElementPosition(element, best.x, best.y);
-
-      overlayLayer.appendChild(element);
-      placed.push({ rect: best.rect });
-
-      if (placed.length >= LOCAL_DISPLAY_LIMIT) break;
-    }
-  };
-
-  /* 3. IMPROVE BACKGROUND PREVIEW DISTRIBUTION */
-
-  positionBackgroundPreviews = function (candidates, pov) {
-    if (!overlayLayer) return;
-
-    const width = globeContainer.clientWidth;
-    const height = globeContainer.clientHeight;
-
-    const dimensions = getCardDimensions("preview");
-    const gridSize = 35;
-
-    const cells = new Map();
-
-    for (const item of candidates) {
-      const post = item.post;
-
-      if (prominentIds.has(post.id)) continue;
-
-      if (!isOnVisibleHemisphere(post.lat, post.lng, pov)) {
-        continue;
-      }
-
-      const screen = getScreenPosition(
-        post.lat,
-        post.lng,
-        0.012
-      );
-
-      if (!screen) continue;
-
-      if (
-        screen.x < 4 ||
-        screen.x > width - 4 ||
-        screen.y < 4 ||
-        screen.y > height - 4
-      ) {
-        continue;
-      }
-
-      if (
-        overlapsProminentBillboard(
-          screen.x,
-          screen.y,
-          dimensions.width,
-          dimensions.height
-        )
-      ) {
-        continue;
-      }
-
-      const cellX = Math.floor(screen.x / gridSize);
-      const cellY = Math.floor(screen.y / gridSize);
-      const cellKey = `${cellX}:${cellY}`;
-
-      const centerX = (cellX + 0.5) * gridSize;
-      const centerY = (cellY + 0.5) * gridSize;
-
-      const centerDistance = Math.hypot(
-        screen.x - centerX,
-        screen.y - centerY
-      );
-
-      const existing = cells.get(cellKey);
-
-      if (
-        !existing ||
-        centerDistance < existing.centerDistance ||
-        (
-          centerDistance === existing.centerDistance &&
-          stablePostHash(post.id) <
-            stablePostHash(existing.post.id)
-        )
-      ) {
-        cells.set(cellKey, {
-          post,
-          screen,
-          centerDistance
-        });
-      }
-    }
-
-    const selected = Array.from(cells.values());
-
-    selected.sort((a, b) => {
-      const difference =
-        stablePostHash(a.post.id) -
-        stablePostHash(b.post.id);
-
-      return difference ||
-        a.post.id.localeCompare(b.post.id);
-    });
-
-    let count = 0;
-
-    for (const item of selected) {
-      if (count >= LOCAL_PREVIEW_LIMIT) break;
-
-      const screen = item.screen;
-
-      /* Keep previews away from prominent billboards. */
-
-      if (
-        overlapsProminentBillboard(
-          screen.x,
-          screen.y,
-          dimensions.width,
-          dimensions.height
-        )
-      ) {
-        continue;
-      }
-
-      const element = createDisplayElement(
-        item.post,
-        "preview"
-      );
-
-      element.style.width = `${dimensions.width}px`;
-      element.style.height = `${dimensions.height}px`;
-
-      setElementPosition(element, screen.x, screen.y);
-
-      overlayLayer.appendChild(element);
-
-      count++;
-    }
-  };
-
-  /* 4. REFRESH THE DISCOVERY VIEW */
-
-  if (typeof updateDiscovery === "function") {
-    lastSelection = "";
-
-    requestAnimationFrame(() => {
-      try {
-        updateDiscovery(true);
-
-        console.log(
-          "WORLDVIEW: Final discovery corrections applied."
-        );
-      } catch (error) {
-        console.error(
-          "WORLDVIEW discovery correction error:",
-          error
-        );
-      }
-    });
-  }
-
-})();
-
-/* =====================================================
-   WORLDVIEW STAGE 1
-   ACTIVE PROFILES + ARTIFICIAL TEST ACCOUNTS
-
-   Additive extension.
-   Does not replace the globe or discovery engine.
-===================================================== */
-
-(function () {
-  "use strict";
-
-  if (window.WORLDVIEW_STAGE1_LOADED) return;
-  window.WORLDVIEW_STAGE1_LOADED = true;
-
-  const $ = id => document.getElementById(id);
-
-  const photo = id =>
-    "https://images.unsplash.com/" + id +
-    "?auto=format&fit=crop&w=1000&q=85";
-
-  /* ---------- ARTIFICIAL TEST ACCOUNTS ---------- */
-
-  const accounts = [
-    {
-      name: "Amara Johnson",
-      username: "@amarajohnson",
-      location: "Lagos, Nigeria",
-      bio: "Exploring beautiful places, fashion, food and everyday life.",
-      avatar: photo("photo-1534528741775-53994a69daeb"),
-      images: [
-        "photo-1534528741775-53994a69daeb",
-        "photo-1524504388940-b1c1722653e1",
-        "photo-1529139574466-a303027c1d8b"
-      ],
-      captions: [
-        "A beautiful day and a fresh perspective.",
-        "Enjoying the little moments.",
-        "Fashion is a way of expressing yourself."
-      ]
-    },
-    {
-      name: "David Williams",
-      username: "@davidwilliams",
-      location: "Abuja, Nigeria",
-      bio: "Technology, travel, photography and new discoveries.",
-      avatar: photo("photo-1500648767791-00dcc994a43e"),
-      images: [
-        "photo-1500648767791-00dcc994a43e",
-        "photo-1519389950473-47ba0277781c",
-        "photo-1497366754035-f200968a6e72"
-      ],
-      captions: [
-        "Building ideas and exploring possibilities.",
-        "Technology connects the world.",
-        "A productive day at work."
-      ]
-    },
-    {
-      name: "Sophia Martinez",
-      username: "@sophiamartinez",
-      location: "Madrid, Spain",
-      bio: "Travel lover. Sharing places, people and memorable experiences.",
-      avatar: photo("photo-1531123897727-8f129e1688ce"),
-      images: [
-        "photo-1531123897727-8f129e1688ce",
-        "photo-1500530855697-b586d89ba3ee",
-        "photo-1470770841072-f978cf4d019e"
-      ],
-      captions: [
-        "A little adventure makes every day better.",
-        "Discovering beautiful destinations.",
-        "Nature always has something to teach us."
-      ]
-    },
-    {
-      name: "Michael Chen",
-      username: "@michaelchen",
-      location: "Singapore",
-      bio: "Architecture, design, city life and creative inspiration.",
-      avatar: photo("photo-1506794778202-cad84cf45f1d"),
-      images: [
-        "photo-1506794778202-cad84cf45f1d",
-        "photo-1486406146926-c627a92ad1ab",
-        "photo-1511818966892-d7d671e672a2"
-      ],
-      captions: [
-        "Looking at the city from a different angle.",
-        "Great architecture inspires great ideas.",
-        "Design is everywhere."
-      ]
-    },
-    {
-      name: "Grace Okafor",
-      username: "@graceokafor",
-      location: "Enugu, Nigeria",
-      bio: "Food, culture, lifestyle and beautiful everyday moments.",
-      avatar: photo("photo-1544005313-94ddf0286df2"),
-      images: [
-        "photo-1544005313-94ddf0286df2",
-        "photo-1547592180-85f173990554",
-        "photo-1512621776951-a57141f2eefd"
-      ],
-      captions: [
-        "Good food brings people together.",
-        "A taste of something wonderful.",
-        "Fresh food and a happy afternoon."
-      ]
-    },
-    {
-      name: "Daniel Brown",
-      username: "@danielbrown",
-      location: "London, United Kingdom",
-      bio: "Sports, fitness, travel and outdoor adventures.",
-      avatar: photo("photo-1507003211169-0a1dd7228f2d"),
-      images: [
-        "photo-1507003211169-0a1dd7228f2d",
-        "photo-1530549387789-4c1017266635",
-        "photo-1552674605-db6ffd4facb5"
-      ],
-      captions: [
-        "Keep moving and keep improving.",
-        "Fitness is a lifestyle.",
-        "Another day, another challenge."
-      ]
-    },
-    {
-      name: "Fatima Bello",
-      username: "@fatimabello",
-      location: "Kano, Nigeria",
-      bio: "Culture, beautiful places, fashion and community.",
-      avatar: photo("photo-1534528741775-53994a69daeb"),
-      images: [
-        "photo-1534528741775-53994a69daeb",
-        "photo-1515886657613-9f3515b0c78f",
-        "photo-1490481651871-ab68de25d43d"
-      ],
-      captions: [
-        "Celebrating beauty and culture.",
-        "Every place has its own story.",
-        "Simple style, beautiful moments."
-      ]
-    },
-    {
-      name: "Oliver Smith",
-      username: "@oliversmith",
-      location: "Sydney, Australia",
-      bio: "Ocean views, travel, photography and outdoor living.",
-      avatar: photo("photo-1506794778202-cad84cf45f1d"),
-      images: [
-        "photo-1506794778202-cad84cf45f1d",
-        "photo-1500375592092-40eb2168fd21",
-        "photo-1473116763249-2faaef81ccda"
-      ],
-      captions: [
-        "The ocean always feels like home.",
-        "A beautiful view worth remembering.",
-        "Exploring somewhere new."
-      ]
-    },
-    {
-      name: "Isabella Rossi",
-      username: "@isabellarossi",
-      location: "Rome, Italy",
-      bio: "Art, photography, fashion and the beauty of everyday life.",
-      avatar: photo("photo-1524250502761-1ac6f2e30d43"),
-      images: [
-        "photo-1524250502761-1ac6f2e30d43",
-        "photo-1490750967868-88aa4486c946",
-        "photo-1515886657613-9f3515b0c78f"
-      ],
-      captions: [
-        "Finding inspiration in everyday life.",
-        "A little colour makes a difference.",
-        "Art is all around us."
-      ]
-    },
-    {
-      name: "Samuel Adeyemi",
-      username: "@samueladeyemi",
-      location: "Ibadan, Nigeria",
-      bio: "Business, creativity, local discoveries and entrepreneurship.",
-      avatar: photo("photo-1500648767791-00dcc994a43e"),
-      images: [
-        "photo-1500648767791-00dcc994a43e",
-        "photo-1497366216548-37526070297c",
-        "photo-1497366811353-6870744d04b2"
-      ],
-      captions: [
-        "Every big idea begins somewhere.",
-        "Building something meaningful.",
-        "Work hard and keep learning."
-      ]
-    }
-  ];
-
-  const testAccounts = accounts.map((account, accountIndex) => ({
-    ...account,
-    id: "wv-test-account-" + accountIndex,
-    isArtificial: true,
-    posts: account.images.map((image, index) => ({
-      id: "wv-test-post-" + accountIndex + "-" + index,
-      demoAccount: account.username,
-      image: photo(image),
-      caption: account.captions[index],
-      city: account.location.split(",")[0],
-      country: account.location.split(",").slice(1).join(",").trim(),
-      category: "Community",
-      description: account.captions[index],
-      type: "Photo",
-      isDemo: true
-    }))
-  }));
-
-  window.WORLDVIEW_TEST_ACCOUNTS = testAccounts;
-
-  /* ---------- PROFILE NAVIGATION ---------- */
-
-  function showProfileScreen() {
-    const globe = $("globeScreen");
-    const profile = $("profileScreen");
-    const search = $("searchScreen");
-
-    [globe, profile, search].forEach(screen => {
-      if (!screen) return;
-      screen.hidden = true;
-      screen.style.display = "none";
-    });
-
-    if (profile) {
-      profile.hidden = false;
-      profile.style.display = "block";
-    }
-
-    const navigation = $("bottomNavigation");
-    if (navigation) navigation.style.display = "";
-  }
-
-  function showExploreScreen() {
-    const globe = $("globeScreen");
-    const profile = $("profileScreen");
-    const search = $("searchScreen");
-
-    [profile, search].forEach(screen => {
-      if (!screen) return;
-      screen.hidden = true;
-      screen.style.display = "none";
-    });
-
-    if (globe) {
-      globe.hidden = false;
-      globe.style.display = "block";
-    }
-
-    if (typeof updateDiscovery === "function") {
-      try {
-        updateDiscovery(true);
-      } catch (error) {
-        console.warn("WORLDVIEW:", error);
-      }
-    }
-  }
-
-  /* ---------- PROFILE CONTENT ---------- */
-
-  function renderProfile(account) {
-    const screen = $("profileScreen");
-    if (!screen) {
-      console.error("WORLDVIEW: profileScreen was not found.");
-      return;
-    }
-
-    showProfileScreen();
-
-    let content = $("worldviewProfileContent");
-
-    if (!content) {
-      content = document.createElement("div");
-      content.id = "worldviewProfileContent";
-      screen.appendChild(content);
-    }
-
-    const posts = account.posts || [];
-
-    content.innerHTML = `
-      <div class="wv1-top">
-        <button class="wv1-button" id="wv1Back">← Explore</button>
-        <strong>WORLDVIEW PROFILE</strong>
-        <span></span>
-      </div>
-
-      <div class="wv1-heading">
-        <img class="wv1-avatar" src="${account.avatar}" alt="Profile photo">
-        <div>
-          <h2>${escapeText(account.name)}</h2>
-          <p>${escapeText(account.username)}</p>
-          <p>${escapeText(account.location)}</p>
-        </div>
-      </div>
-
-      <div class="wv1-bio">${escapeText(account.bio)}</div>
-
-      <div class="wv1-stats">
-        <div class="wv1-stat">
-          <strong>${posts.length}</strong>
-          <span>Posts</span>
-        </div>
-        <div class="wv1-stat">
-          <strong>${account.followers || 1250}</strong>
-          <span>Followers</span>
-        </div>
-        <div class="wv1-stat">
-          <strong>${account.following || 320}</strong>
-          <span>Following</span>
-        </div>
-      </div>
-
-      <div class="wv1-section-title">Posts</div>
-
-      <div class="wv1-post-grid" id="wv1PostGrid"></div>
-
-      <div class="wv1-viewer" id="wv1Viewer">
-        <div class="wv1-empty">Select a post to view it.</div>
-      </div>
-
-      ${account.isPersonal ? `
-        <div class="wv1-section-title">Artificial accounts — testing</div>
-        <div class="wv1-account-list" id="wv1AccountList"></div>
-      ` : ""}
-    `;
-
-    const grid = $("wv1PostGrid");
-    const viewer = $("wv1Viewer");
-
-    function selectPost(index) {
-      const post = posts[index];
+    allPosts.forEach((post, index) => {
       if (!post) return;
+      const shouldBeVideo =
+        post.type === "VIDEO" ||
+        post.mediaType === "video" ||
+        Boolean(post.video) ||
+        index % 5 === 0;
 
-      viewer.innerHTML = `
-        <img src="${post.image}" alt="Selected WORLDVIEW post">
-        <div class="wv1-caption">
-          ${escapeText(post.caption || post.description || "")}
-          <div style="margin-top:7px;color:#9fb2d0">
-            ${escapeText(post.city || "")}
-            ${post.country ? " · " + escapeText(post.country) : ""}
-          </div>
-        </div>
-      `;
-
-      grid.querySelectorAll(".wv1-post").forEach((item, i) => {
-        item.style.outline = i === index
-          ? "2px solid #9bbcff"
-          : "none";
-      });
-    }
-
-    posts.forEach((post, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "wv1-post";
-      button.setAttribute("aria-label", "View post " + (index + 1));
-
-      const img = document.createElement("img");
-      img.src = post.image;
-      img.alt = post.caption || "WORLDVIEW post";
-
-      button.appendChild(img);
-      button.addEventListener("click", () => selectPost(index));
-      grid.appendChild(button);
+      if (shouldBeVideo) {
+        post.type = "VIDEO";
+        post.mediaType = "video";
+        if (!post.video) {
+          post.video = PREVIEW_VIDEO_URL;
+        }
+      } else {
+        post.mediaType = "image";
+        post.video = "";
+      }
     });
+  }
 
-    if (posts.length) {
-      selectPost(0);
+  function startMutedPreview(videoEl, maxSeconds = 4) {
+    if (!videoEl) return;
+
+    videoEl.muted = true;
+    videoEl.defaultMuted = true;
+    videoEl.playsInline = true;
+    videoEl.loop = false;
+    videoEl.setAttribute("muted", "");
+    videoEl.setAttribute("playsinline", "");
+
+    let stopTimer = null;
+
+    const playClip = () => {
+      if (stopTimer) clearTimeout(stopTimer);
+      try {
+        videoEl.currentTime = 0;
+      } catch (_) {}
+
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+
+      stopTimer = setTimeout(() => {
+        videoEl.pause();
+      }, maxSeconds * 1000);
+    };
+
+    if (videoEl.readyState >= 2) {
+      playClip();
     } else {
-      viewer.innerHTML = `<div class="wv1-empty">No posts yet.</div>`;
+      videoEl.addEventListener("canplay", playClip, { once: true });
+      videoEl.load();
     }
 
-    $("wv1Back").addEventListener("click", showExploreScreen);
+    videoEl.addEventListener("timeupdate", () => {
+      if (videoEl.currentTime >= maxSeconds) {
+        videoEl.pause();
+      }
+    });
 
-    /* Show the artificial account directory on My Profile. */
-
-    if (account.isPersonal) {
-      const list = $("wv1AccountList");
-
-      testAccounts.forEach(testAccount => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "wv1-account";
-
-        button.innerHTML = `
-          <img src="${testAccount.avatar}" alt="">
-          <span>
-            <strong>${escapeText(testAccount.name)}</strong>
-            <small>${escapeText(testAccount.location)}</small>
-          </span>
-        `;
-
-        button.addEventListener("click", () => {
-          renderProfile(testAccount);
-        });
-
-        list.appendChild(button);
-      });
-    }
-
-    screen.scrollTop = 0;
-    window.scrollTo(0, 0);
-  }
-
-  function escapeText(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
-    })[char]);
-  }
-
-  /* ---------- MY PERSONAL PROFILE ---------- */
-
-  function openMyProfile() {
-    renderProfile({
-      name: "My WORLDVIEW",
-      username: "@myworldview",
-      location: "Your location",
-      bio: "Your personal space to share photographs, videos, experiences and moments from around the world.",
-      avatar: photo("photo-1534528741775-53994a69daeb"),
-      posts: [],
-      followers: 0,
-      following: 0,
-      isPersonal: true
+    videoEl.addEventListener("ended", () => {
+      if (stopTimer) clearTimeout(stopTimer);
+      videoEl.pause();
     });
   }
 
-  /* ---------- OPEN A CREATOR'S PROFILE ---------- */
-
-  function openCreator(post) {
-    if (!post) return;
-
-    const creator = String(post.demoAccount || "");
-
-    const artificial = testAccounts.find(account =>
-      account.username === creator ||
-      account.username === "@" + creator.replace(/^@/, "")
-    );
-
-    if (artificial) {
-      renderProfile(artificial);
+  function syncBillboardMediaPreviews() {
+    seedVideoPosts();
+    if (typeof overlayLayer === "undefined" || !overlayLayer || typeof postById === "undefined") {
       return;
     }
 
-    const creatorPosts = Array.isArray(allPosts)
-      ? allPosts.filter(item =>
-          item.demoAccount === post.demoAccount && item.image
-        )
-      : [post];
-
-    renderProfile({
-      name: creator.replace(/^@/, "") || "WORLDVIEW Member",
-      username: creator.startsWith("@") ? creator : "@" + creator,
-      location: [post.city, post.country].filter(Boolean).join(", "),
-      bio: "Public posts shared on WORLDVIEW.",
-      avatar: post.image || photo("photo-1500648767791-00dcc994a43e"),
-      posts: creatorPosts.map(item => ({
-        image: item.image,
-        caption: item.caption || item.description || item.category,
-        city: item.city,
-        country: item.country
-      }))
-    });
-  }
-
-  /* ---------- CONNECT TO EXISTING NAVIGATION ---------- */
-
-  function connectNavigation() {
-    const profileButton = $("navProfile");
-
-    if (profileButton && !profileButton.dataset.wv1Connected) {
-      profileButton.dataset.wv1Connected = "true";
-      profileButton.addEventListener("click", openMyProfile);
-    }
-  }
-
-  /* Override the existing creator-profile opening function.
-     The original globe and post-generation functions remain untouched. */
-
-  if (typeof openPost === "function") {
-    openPost = function (post) {
-      openCreator(post);
-    };
-  }
-
-  /* ---------- START ---------- */
-
-  function startStage1() {
-    connectNavigation();
-
-    console.log(
-      "WORLDVIEW Stage 1 ready:",
-      testAccounts.length,
-      "artificial accounts created."
-    );
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startStage1, {
-      once: true
-    });
-  } else {
-    startStage1();
-  }
-
-})();
-/* ============================================================
-   WORLDVIEW — STAGE 2: MY SPACE, CREATOR PROFILES & VIDEO PREVIEWS
-============================================================ */
-(function initWorldviewProfilesAndSky() {
-  const getEl = id => document.getElementById(id);
-
-  const screens = {
-    globe: getEl("globeScreen"),
-    sky: getEl("skyViewScreen"),
-    profile: getEl("profileScreen"),
-    search: getEl("searchScreen"),
-    messages: getEl("messagesScreen"),
-    settings: getEl("settingsScreen")
-  };
-
-  let currentScreen = "globe";
-  let screenHistory = ["globe"];
-  let mySpaceTab = "posts"; // "posts" | "saved"
-  const likedPosts = new Set();
-
-  // Rename top heading of personal space to "My Space"
-  const skyHeading = document.querySelector("#skyViewScreen .sky-view-topbar h2");
-  if (skyHeading) skyHeading.textContent = "My Space";
-
-  function navigateTo(targetKey, pushHistory = true) {
-    if (!screens[targetKey]) return;
-
-    if (pushHistory && targetKey !== currentScreen) {
-      screenHistory.push(targetKey);
-    }
-    currentScreen = targetKey;
-
-    Object.entries(screens).forEach(([key, el]) => {
-      if (el) el.hidden = key !== targetKey;
-    });
-
-    // Pause globe billboard videos when leaving the globe
-    if (targetKey !== "globe") {
-      document.querySelectorAll("#linkshop-discovery-layer video").forEach(v => v.pause());
-    }
-
-    const navExplore = getEl("navExplore");
-    const navProfile = getEl("navProfile");
-    if (navExplore) navExplore.classList.toggle("active", targetKey === "globe");
-    if (navProfile) navProfile.classList.toggle("active", targetKey === "sky" || targetKey === "profile");
-
-    if (targetKey === "globe") {
-      if (typeof scheduleDiscoveryUpdate === "function") scheduleDiscoveryUpdate(true);
-      if (typeof updateDiscovery === "function") updateDiscovery(true);
-    }
-
-    if (targetKey === "sky") {
-      renderMySpace();
-    }
-
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }
-
-  function goBack() {
-    if (screenHistory.length > 1) {
-      screenHistory.pop();
-      const prev = screenHistory[screenHistory.length - 1] || "globe";
-      navigateTo(prev, false);
-    } else {
-      navigateTo("globe", false);
-    }
-  }
-
-  // Expose navigation globally for later modules (Search, Messages, Settings)
-  window.wvNavigateTo = navigateTo;
-  window.wvGoBack = goBack;
-
-  /* ------------------------------------------------------------
-     1. Muted auto-play video previews on globe billboards (no front play badge)
-  ------------------------------------------------------------ */
-  function upgradeBillboardVideos() {
-    const layer = getEl("linkshop-discovery-layer");
-    if (!layer || typeof postById === "undefined") return;
-
-    layer.querySelectorAll(".prominent-business").forEach(el => {
-      if (el.dataset.wvVideoReady === "1") return;
-      el.dataset.wvVideoReady = "1";
+    overlayLayer.querySelectorAll(".globe-business").forEach(el => {
+      if (el.classList.contains("background-preview")) return;
 
       const post = postById.get(el.dataset.postId);
-      if (!post || !post.video) return;
-
       const card = el.querySelector(".display-card");
-      if (!card) return;
+      if (!post || !card) return;
 
-      // Remove any front play icon overlay so preview plays cleanly
+      // Remove any front play icon overlay
       card.querySelectorAll("span").forEach(sp => {
-        if (sp.textContent.trim() === "▶") sp.remove();
+        if (sp.textContent.trim() === "▶" || sp.textContent.trim() === "►") {
+          sp.remove();
+        }
       });
 
-      const img = card.querySelector("img");
-      const vid = document.createElement("video");
-      vid.src = post.video;
-      vid.poster = post.image;
-      vid.muted = true;
-      vid.defaultMuted = true;
-      vid.playsInline = true;
-      vid.setAttribute("playsinline", "");
-      vid.preload = "metadata";
-      vid.style.cssText =
-        "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none;display:none;";
-
-      card.insertBefore(vid, img ? img.nextSibling : null);
-
-      vid.addEventListener("loadedmetadata", () => {
-        vid.style.display = "block";
-        if (img) img.style.display = "none";
-        vid.play().catch(() => {
-          vid.style.display = "none";
-          if (img) img.style.display = "block";
-        });
-      });
-
-      vid.addEventListener("timeupdate", () => {
-        if (vid.currentTime >= 4) vid.pause();
-      });
-
-      vid.addEventListener("ended", () => {
-        vid.pause();
-        vid.currentTime = 0;
-      });
-    });
-  }
-
-  const layerObserver = new MutationObserver(() => upgradeBillboardVideos());
-  const attachObserver = () => {
-    const layer = getEl("linkshop-discovery-layer");
-    if (layer) {
-      layerObserver.observe(layer, { childList: true });
-      upgradeBillboardVideos();
-    } else {
-      setTimeout(attachObserver, 400);
-    }
-  };
-  attachObserver();
-
-  /* ------------------------------------------------------------
-     2. Shared Live Media Stage (Left Rail + Right Preview + Like/Comment/Share/Save)
-  ------------------------------------------------------------ */
-  function renderMediaStage(stageEl, item, autoPreviewMuted = false) {
-    if (!stageEl || !item) return;
-    stageEl.innerHTML = "";
-
-    if (item.video) {
-      const vid = document.createElement("video");
-      vid.src = item.video;
-      vid.poster = item.image;
-      vid.controls = true;
-      vid.playsInline = true;
-      vid.muted = autoPreviewMuted;
-      stageEl.appendChild(vid);
-
-      if (autoPreviewMuted) {
-        vid.play().then(() => {
-          setTimeout(() => {
-            if (!vid.paused && vid.muted) vid.pause();
-          }, 3500);
-        }).catch(() => {});
-      }
-    } else {
-      const img = document.createElement("img");
-      img.src = item.image;
-      img.alt = item.name;
-      stageEl.appendChild(img);
-    }
-
-    const title = document.createElement("strong");
-    title.textContent = item.name;
-    title.style.fontSize = "16px";
-
-    const desc = document.createElement("p");
-    desc.textContent = `${item.description || ""} · ${[item.city, item.country].filter(Boolean).join(", ")}`;
-    desc.style.fontSize = "13px";
-
-    const actions = document.createElement("div");
-    actions.className = "wv-media-actions";
-
-    const savedKey = `linkshop-saved-${item.id}`;
-    const isSaved = localStorage.getItem(savedKey) === "yes";
-    const isLiked = likedPosts.has(item.id);
-
-    const likeBtn = document.createElement("button");
-    likeBtn.type = "button";
-    likeBtn.textContent = isLiked ? "♥ Liked" : "♡ Like";
-    likeBtn.addEventListener("click", () => {
-      if (likedPosts.has(item.id)) {
-        likedPosts.delete(item.id);
-        likeBtn.textContent = "♡ Like";
+      if (post.video) {
+        let vid = card.querySelector("video.wv-card-video-preview");
+        if (!vid) {
+          vid = document.createElement("video");
+          vid.className = "wv-card-video-preview";
+          vid.src = post.video;
+          if (post.image) vid.poster = post.image;
+          card.appendChild(vid);
+          startMutedPreview(vid, 4);
+        }
       } else {
-        likedPosts.add(item.id);
-        likeBtn.textContent = "♥ Liked";
+        const oldVid = card.querySelector("video");
+        if (oldVid) oldVid.remove();
       }
     });
+  }
 
-    const saveBtn = document.createElement("button");
-    saveBtn.type = "button";
-    saveBtn.textContent = isSaved ? "★ Saved" : "☆ Save";
-    saveBtn.addEventListener("click", () => {
-      const nowSaved = localStorage.getItem(savedKey) === "yes";
-      if (nowSaved) {
-        localStorage.removeItem(savedKey);
-        saveBtn.textContent = "☆ Save";
-      } else {
-        localStorage.setItem(savedKey, "yes");
-        saveBtn.textContent = "★ Saved";
-      }
-      if (currentScreen === "sky" && mySpaceTab === "saved") renderMySpace();
+  // Ensure any video elements rendered in gallery or viewer stages also play a clean preview
+  function syncGalleryVideoPreviews() {
+    document.querySelectorAll("video").forEach(vid => {
+      if (vid.dataset.wvPreviewBound === "1") return;
+      vid.dataset.wvPreviewBound = "1";
+      startMutedPreview(vid, 5);
     });
-
-    const shareBtn = document.createElement("button");
-    shareBtn.type = "button";
-    shareBtn.textContent = "↗ Share";
-    shareBtn.addEventListener("click", () => {
-      const shareText = `${item.name} (${item.city}) on WORLDVIEW`;
-      if (navigator.share) {
-        navigator.share({ title: item.name, text: shareText }).catch(() => {});
-      } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(shareText).catch(() => {});
-        shareBtn.textContent = "✓ Copied";
-        setTimeout(() => { shareBtn.textContent = "↗ Share"; }, 1500);
-      }
-    });
-
-    actions.append(likeBtn, saveBtn, shareBtn);
-    stageEl.append(title, desc, actions);
   }
 
-  /* ------------------------------------------------------------
-     3. Creator Profile (Opens when tapping a Globe Post)
-  ------------------------------------------------------------ */
-  function openCreatorProfile(post) {
-    if (!post || post.isContinentPlaceholder) return;
-
-    const handle = post.demoAccount || "@creator";
-    const name = handle
-      .replace(/^@/, "")
-      .replace(/_business_\d+$/, "")
-      .replace(/_/g, " ")
-      .replace(/\b\w/g, c => c.toUpperCase()) || "Creator";
-
-    const creatorPosts = (typeof allPosts !== "undefined" ? allPosts : [])
-      .filter(p => p.id === post.id || p.demoAccount === post.demoAccount || (p.city === post.city && p.category === post.category))
-      .slice(0, 12);
-
-    if (!creatorPosts.some(p => p.id === post.id)) creatorPosts.unshift(post);
-
-    window.wvActiveCreator = { name, username: handle, avatar: post.image, posts: creatorPosts };
-
-    if (getEl("profileName")) getEl("profileName").textContent = name;
-    if (getEl("profileTitle")) getEl("profileTitle").textContent = handle;
-    if (getEl("profileBio")) {
-      getEl("profileBio").textContent = `${post.category} · ${[post.city, post.country].filter(Boolean).join(", ")}`;
-    }
-    if (getEl("profilePostCount")) getEl("profilePostCount").textContent = String(creatorPosts.length);
-    if (getEl("profileAvatar")) {
-      getEl("profileAvatar").innerHTML = `<img src="${post.image}" alt="${name}">`;
-    }
-
-    const rack = getEl("profileThumbnails");
-    const viewer = getEl("profileMainViewer");
-    if (rack && viewer) {
-      rack.innerHTML = "";
-      rack.className = "wv-thumb-column";
-      viewer.className = "profile-main-viewer wv-live-stage";
-
-      creatorPosts.forEach((item, index) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "wv-thumb-btn" + (item.id === post.id ? " active" : "");
-        btn.innerHTML = `<img src="${item.image}" alt="${item.name}">`;
-        btn.addEventListener("click", () => {
-          rack.querySelectorAll(".wv-thumb-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          renderMediaStage(viewer, item, index === 0 && Boolean(item.video));
-        });
-        rack.appendChild(btn);
-      });
-
-      renderMediaStage(viewer, post, Boolean(post.video));
-    }
-
-    navigateTo("profile", true);
-  }
-
-  window.wvOpenCreatorProfile = openCreatorProfile;
-
-  // Intercept globe billboard clicks so tapping a post opens the creator's profile
-  document.addEventListener("click", event => {
-    const billboard = event.target.closest("#linkshop-discovery-layer .prominent-business");
-    if (!billboard || typeof postById === "undefined") return;
-
-    const post = postById.get(billboard.dataset.postId);
-    if (post && !post.isContinentPlaceholder) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      openCreatorProfile(post);
-    }
-  }, true);
-
-  /* ------------------------------------------------------------
-     4. My Space (Daytime Sky View, Left Scrollable Rail + Right Live Preview)
-  ------------------------------------------------------------ */
-  function renderMySpace() {
-    const gallery = getEl("skyViewGallery");
-    if (!gallery || typeof allPosts === "undefined") return;
-
-    const savedPosts = allPosts.filter(p => localStorage.getItem(`linkshop-saved-${p.id}`) === "yes");
-    const personalPosts = allPosts.slice(0, 10);
-    const list = mySpaceTab === "saved" ? savedPosts : personalPosts;
-
-    if (getEl("skyViewPosts")) getEl("skyViewPosts").textContent = String(personalPosts.length);
-
-    gallery.innerHTML = "";
-
-    if (!list.length) {
-      gallery.innerHTML = `<p>No saved posts yet. Tap Save on any post to keep it here.</p>`;
-      return;
-    }
-
-    const split = document.createElement("div");
-    split.className = "wv-split-gallery";
-
-    const leftRail = document.createElement("div");
-    leftRail.className = "wv-thumb-column";
-
-    const rightStage = document.createElement("div");
-    rightStage.className = "wv-live-stage";
-
-    list.forEach((item, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "wv-thumb-btn" + (idx === 0 ? " active" : "");
-      btn.innerHTML = `<img src="${item.image}" alt="${item.name}">`;
-      btn.addEventListener("click", () => {
-        leftRail.querySelectorAll(".wv-thumb-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderMediaStage(rightStage, item, false);
-      });
-      leftRail.appendChild(btn);
-    });
-
-    renderMediaStage(rightStage, list[0], Boolean(list[0].video));
-
-    split.append(leftRail, rightStage);
-    gallery.appendChild(split);
-  }
-
-  /* ------------------------------------------------------------
-     5. Bind Bottom Navigation & Profile/My Space Buttons
-  ------------------------------------------------------------ */
-  function bindProfileAndNavEvents() {
-    if (getEl("navExplore")) {
-      getEl("navExplore").addEventListener("click", () => navigateTo("globe", true));
-    }
-    if (getEl("navProfile")) {
-      getEl("navProfile").addEventListener("click", () => navigateTo("sky", true));
-    }
-    if (getEl("navSearchInput")) {
-      getEl("navSearchInput").addEventListener("focus", () => {
-        navigateTo("search", true);
-        if (getEl("globalSearchInput")) setTimeout(() => getEl("globalSearchInput").focus(), 40);
-      });
-    }
-
-    if (getEl("skyViewBack")) getEl("skyViewBack").addEventListener("click", goBack);
-    if (getEl("profileBack")) getEl("profileBack").addEventListener("click", goBack);
-    if (getEl("searchBack")) getEl("searchBack").addEventListener("click", goBack);
-
-    if (getEl("skyViewMyPosts")) {
-      getEl("skyViewMyPosts").addEventListener("click", () => {
-        mySpaceTab = "posts";
-        renderMySpace();
-      });
-    }
-    if (getEl("skyViewSaved")) {
-      getEl("skyViewSaved").addEventListener("click", () => {
-        mySpaceTab = "saved";
-        renderMySpace();
-      });
-    }
-
-    if (getEl("skyViewMessages")) {
-      getEl("skyViewMessages").addEventListener("click", () => navigateTo("messages", true));
-    }
-    if (getEl("profileMessages")) {
-      getEl("profileMessages").addEventListener("click", () => navigateTo("messages", true));
-    }
-    if (getEl("skyViewSettings")) {
-      getEl("skyViewSettings").addEventListener("click", () => navigateTo("settings", true));
-    }
-    if (getEl("skyViewSettingsLink")) {
-      getEl("skyViewSettingsLink").addEventListener("click", () => navigateTo("settings", true));
-    }
-    if (getEl("profileSettings")) {
-      getEl("profileSettings").addEventListener("click", () => navigateTo("settings", true));
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindProfileAndNavEvents);
-  } else {
-    bindProfileAndNavEvents();
-  }
-})();
-/* ============================================================
-   WORLDVIEW PART 1 — JOYSTICK, AUTO-SPIN & VIDEO PREVIEWS
-============================================================ */
-(function initGlobeJoystickAndPreviews() {
-  let joyX = 0;
-  let joyY = 0;
-  let joyActive = false;
-  let joyPointerId = null;
-  let lastManualInput = Date.now();
-  const MAX_RADIUS = 28;
-
-  function createJoystick() {
+  // Create glowing exotic blue joystick if not already present
+  function ensureJoystick() {
     if (document.getElementById("wvJoystickPad")) return;
 
     const pad = document.createElement("div");
     pad.id = "wvJoystickPad";
     pad.className = "wv-joystick-pad";
-    pad.setAttribute("role", "slider");
-    pad.setAttribute("aria-label", "Globe movement joystick");
+    pad.setAttribute("aria-label", "Globe joystick");
 
     const knob = document.createElement("div");
     knob.id = "wvJoystickKnob";
     knob.className = "wv-joystick-knob";
-    pad.appendChild(knob);
 
+    pad.appendChild(knob);
     document.body.appendChild(pad);
 
-    const setKnob = (dx, dy) => {
-      const dist = Math.hypot(dx, dy);
-      const clamped = dist > MAX_RADIUS ? MAX_RADIUS / dist : 1;
-      const sx = dx * clamped;
-      const sy = dy * clamped;
-      joyX = sx / MAX_RADIUS;
-      joyY = sy / MAX_RADIUS;
-      knob.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    };
+    const maxRadius = 26;
+    let activePointerId = null;
+    let vx = 0;
+    let vy = 0;
+    let rafId = null;
 
-    const resetKnob = () => {
-      joyActive = false;
-      joyPointerId = null;
-      joyX = 0;
-      joyY = 0;
-      knob.style.transform = "translate(0px, 0px)";
-      lastManualInput = Date.now();
-    };
+    function applyJoystickMotion() {
+      if (
+        typeof globeInstance !== "undefined" &&
+        globeInstance &&
+        (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01)
+      ) {
+        const pov = globeInstance.pointOfView();
+        if (pov) {
+          const nextLng = normalizeLongitude(pov.lng + vx * 1.45);
+          const nextLat = Math.max(-80, Math.min(80, pov.lat - vy * 1.05));
+          globeInstance.pointOfView(
+            { lat: nextLat, lng: nextLng, altitude: pov.altitude },
+            0
+          );
+          if (typeof refreshBackgroundPreviewPositions === "function") {
+            refreshBackgroundPreviewPositions();
+          }
+        }
+      }
+
+      if (activePointerId !== null) {
+        rafId = requestAnimationFrame(applyJoystickMotion);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function updateKnobFromPoint(clientX, clientY) {
+      const rect = pad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      vx = dx / maxRadius;
+      vy = dy / maxRadius;
+
+      if (typeof globeInstance !== "undefined" && globeInstance) {
+        globeInstance.controls().autoRotate = false;
+      }
+    }
 
     pad.addEventListener("pointerdown", e => {
       e.preventDefault();
       e.stopPropagation();
-      joyActive = true;
-      joyPointerId = e.pointerId;
-      lastManualInput = Date.now();
+      activePointerId = e.pointerId;
       pad.setPointerCapture(e.pointerId);
-      const rect = pad.getBoundingClientRect();
-      setKnob(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+      updateKnobFromPoint(e.clientX, e.clientY);
+      if (!rafId) rafId = requestAnimationFrame(applyJoystickMotion);
     });
 
     pad.addEventListener("pointermove", e => {
-      if (!joyActive || e.pointerId !== joyPointerId) return;
+      if (e.pointerId !== activePointerId) return;
       e.preventDefault();
       e.stopPropagation();
-      lastManualInput = Date.now();
-      const rect = pad.getBoundingClientRect();
-      setKnob(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+      updateKnobFromPoint(e.clientX, e.clientY);
     });
 
-    pad.addEventListener("pointerup", e => {
-      if (e.pointerId === joyPointerId) resetKnob();
-    });
-
-    pad.addEventListener("pointercancel", e => {
-      if (e.pointerId === joyPointerId) resetKnob();
-    });
-  }
-
-  function applyJoystickAndSpin() {
-    if (typeof globeInstance !== "undefined" && globeInstance) {
-      const pov = globeInstance.pointOfView();
-      const controls = globeInstance.controls && globeInstance.controls();
-      const globeVisible = !document.getElementById("globeScreen")?.hidden;
-
-      if (globeVisible && pov) {
-        if (joyActive && (Math.abs(joyX) > 0.04 || Math.abs(joyY) > 0.04)) {
-          if (controls) controls.autoRotate = false;
-          // Left/Right rotates longitude; Up zooms out (+alt), Down zooms in (-alt)
-          const nextLng = pov.lng + joyX * 1.45;
-          const nextLat = Math.max(-75, Math.min(75, pov.lat - joyY * 0.45));
-          const nextAlt = Math.max(0.22, Math.min(4.2, pov.altitude + joyY * 0.025));
-          globeInstance.pointOfView({ lat: nextLat, lng: nextLng, altitude: nextAlt }, 0);
-          if (typeof scheduleDiscoveryUpdate === "function") scheduleDiscoveryUpdate(false);
-        } else if (!joyActive && controls) {
-          // Keep Earth rotating smoothly when untouched
-          const idleLongEnough = Date.now() - lastManualInput > 1200;
-          if (!rotationLocked && !isShowroomOpen && idleLongEnough) {
-            controls.autoRotate = true;
-            controls.autoRotateSpeed = 0.45;
-          }
+    function releaseJoystick(e) {
+      if (activePointerId !== null && (!e || e.pointerId === activePointerId)) {
+        activePointerId = null;
+        vx = 0;
+        vy = 0;
+        knob.style.transform = "translate(0px, 0px)";
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (typeof scheduleDiscoveryUpdate === "function") {
+          scheduleDiscoveryUpdate(true);
         }
       }
     }
-    requestAnimationFrame(applyJoystickAndSpin);
+
+    pad.addEventListener("pointerup", releaseJoystick);
+    pad.addEventListener("pointercancel", releaseJoystick);
   }
 
-  function runBillboardVideoPreviews() {
-    const layer = document.getElementById("linkshop-discovery-layer");
-    if (!layer || typeof postById === "undefined") return;
-
-    layer.querySelectorAll(".prominent-business").forEach(el => {
-      const post = postById.get(el.dataset.postId);
-      if (!post || !post.video) return;
-
-      const card = el.querySelector(".display-card");
-      if (!card) return;
-
-      // Remove any front play icon overlay
-      card.querySelectorAll("span").forEach(sp => {
-        if (sp.textContent.trim() === "▶") sp.remove();
-      });
-
-      if (el.dataset.wvPreviewBound === "1") return;
-      el.dataset.wvPreviewBound = "1";
-
-      const img = card.querySelector("img");
-      const vid = document.createElement("video");
-      vid.src = post.video;
-      vid.poster = post.image;
-      vid.muted = true;
-      vid.defaultMuted = true;
-      vid.playsInline = true;
-      vid.setAttribute("playsinline", "");
-      vid.preload = "metadata";
-      vid.style.cssText =
-        "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none;display:none;";
-
-      card.insertBefore(vid, img ? img.nextSibling : null);
-
-      const startPreview = () => {
-        vid.currentTime = 0;
-        vid.style.display = "block";
-        if (img) img.style.display = "none";
-        vid.play().catch(() => {
-          vid.style.display = "none";
-          if (img) img.style.display = "block";
-        });
-      };
-
-      vid.addEventListener("loadedmetadata", startPreview);
-      vid.addEventListener("timeupdate", () => {
-        if (vid.currentTime >= 3.5) {
-          vid.pause();
-        }
-      });
-      vid.addEventListener("ended", () => {
-        vid.pause();
-        vid.currentTime = 0;
-      });
-    });
-  }
-
-  const observer = new MutationObserver(() => runBillboardVideoPreviews());
+  // Keep page scroll anchored at (0, 0) so the app frame never drifts or zooms
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+    },
+    { passive: true }
+  );
 
   function bootPart1() {
-    createJoystick();
-    const layer = document.getElementById("linkshop-discovery-layer");
-    if (layer) {
-      observer.observe(layer, { childList: true });
-      runBillboardVideoPreviews();
-    } else {
-      setTimeout(bootPart1, 350);
-    }
+    seedVideoPosts();
+    ensureJoystick();
+    syncBillboardMediaPreviews();
+    syncGalleryVideoPreviews();
+
+    const observer = new MutationObserver(() => {
+      syncBillboardMediaPreviews();
+      syncGalleryVideoPreviews();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      bootPart1();
-      requestAnimationFrame(applyJoystickAndSpin);
-    });
+    document.addEventListener("DOMContentLoaded", bootPart1);
   } else {
     bootPart1();
-    requestAnimationFrame(applyJoystickAndSpin);
-  }
-})();
-/* ============================================================
-   WORLDVIEW PART 1 FIX — GLOBE INIT & BILLBOARD PREVIEWS
-============================================================ */
-(function fixPart1GlobeAndPreviews() {
-  function ensureGlobeBooted() {
-    if (typeof initGlobe === "function" && typeof globeInstance !== "undefined" && !globeInstance) {
-      try {
-        initGlobe();
-      } catch (err) {
-        console.warn("Globe init retry:", err);
-      }
-    }
-    const loading = document.querySelector("#globeViz .globe-loading");
-    if (loading && typeof globeInstance !== "undefined" && globeInstance) {
-      loading.style.display = "none";
-    }
-  }
-
-  function syncBillboardMedia() {
-    const layer = document.getElementById("linkshop-discovery-layer");
-    if (!layer || typeof postById === "undefined") return;
-
-    layer.querySelectorAll(".globe-business").forEach(el => {
-      const post = postById.get(el.dataset.postId);
-      if (!post) return;
-
-      const card = el.querySelector(".display-card");
-      if (!card) return;
-
-      let img = card.querySelector("img");
-      if (!img && post.image) {
-        img = document.createElement("img");
-        img.src = post.image;
-        img.alt = post.name || "";
-        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;border-radius:5px;";
-        card.prepend(img);
-      }
-
-      // Remove any front play button overlay on previews
-      card.querySelectorAll("span").forEach(sp => {
-        if (sp.textContent.trim() === "▶") sp.remove();
-      });
-
-      if (post.video && !el.classList.contains("background-preview")) {
-        let vid = card.querySelector("video.wv-billboard-vid");
-        if (!vid) {
-          vid = document.createElement("video");
-          vid.className = "wv-billboard-vid";
-          vid.src = post.video;
-          vid.poster = post.image || "";
-          vid.muted = true;
-          vid.defaultMuted = true;
-          vid.playsInline = true;
-          vid.setAttribute("playsinline", "");
-          vid.preload = "auto";
-          vid.style.cssText =
-            "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none;z-index:1;";
-          card.appendChild(vid);
-
-          vid.addEventListener("loadeddata", () => {
-            vid.play().catch(() => {});
-          });
-
-          vid.addEventListener("timeupdate", () => {
-            if (vid.currentTime >= 4) {
-              vid.pause();
-            }
-          });
-
-          vid.addEventListener("ended", () => {
-            vid.pause();
-            vid.currentTime = 0;
-          });
-        }
-      }
-    });
-  }
-
-  ensureGlobeBooted();
-  syncBillboardMedia();
-
-  const obs = new MutationObserver(() => {
-    ensureGlobeBooted();
-    syncBillboardMedia();
-  });
-
-  const startWatch = () => {
-    const target = document.getElementById("globeViz") || document.body;
-    obs.observe(target, { childList: true, subtree: true });
-    setInterval(() => {
-      ensureGlobeBooted();
-      syncBillboardMedia();
-    }, 1500);
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      ensureGlobeBooted();
-      startWatch();
-    });
-  } else {
-    startWatch();
-  }
-})();
-/* ============================================================
-   WORLDVIEW PART 1 FIX — RELIABLE VIDEO PREVIEWS & FRAME LOCK
-============================================================ */
-(function fixVideoPreviewsAndLockFrame() {
-  const FALLBACK_VIDEO =
-    (typeof SAMPLE_VIDEO === "string" && SAMPLE_VIDEO) ||
-    "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
-
-  // Ensure posts marked as VIDEO always have a playable video URL, while image posts stay image-only
-  function ensurePostVideos() {
-    if (typeof allPosts === "undefined" || !Array.isArray(allPosts)) return;
-    allPosts.forEach((post, idx) => {
-      if (!post) return;
-      const isVideoPost = post.mediaType === "video" || post.type === "VIDEO" || Boolean(post.video);
-      if (isVideoPost) {
-        post.mediaType = "video";
-        if (!post.video) {
-          post.video = FALLBACK_VIDEO;
-        }
-      } else {
-        post.video = "";
-        post.mediaType = post.mediaType || "image";
-        if (!post.image && idx % 6 === 0) {
-          post.type = "VIDEO";
-          post.mediaType = "video";
-          post.video = FALLBACK_VIDEO;
-        }
-      }
-    });
-  }
-
-  function attachCleanVideoPreview(card, post) {
-    if (!card || !post || !post.video) return;
-
-    // Remove any front play icon overlay
-    card.querySelectorAll("span").forEach(sp => {
-      if (sp.textContent.trim() === "▶" || sp.textContent.trim() === "►") {
-        sp.remove();
-      }
-    });
-
-    if (card.dataset.wvPreviewAttached === "1") return;
-    card.dataset.wvPreviewAttached = "1";
-
-    const vid = document.createElement("video");
-    vid.className = "wv-billboard-vid";
-    vid.src = post.video;
-    if (post.image) vid.poster = post.image;
-    vid.muted = true;
-    vid.defaultMuted = true;
-    vid.playsInline = true;
-    vid.setAttribute("playsinline", "");
-    vid.setAttribute("muted", "");
-    vid.loop = false;
-    vid.preload = "auto";
-
-    card.appendChild(vid);
-
-    let stopTimer = null;
-
-    const playPreviewOnce = () => {
-      if (stopTimer) clearTimeout(stopTimer);
-      vid.currentTime = 0;
-      const p = vid.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-      stopTimer = setTimeout(() => {
-        vid.pause();
-      }, 3500);
-    };
-
-    vid.addEventListener("loadedmetadata", playPreviewOnce, { once: true });
-    vid.addEventListener("canplay", () => {
-      if (vid.paused && vid.currentTime < 3.5) {
-        playPreviewOnce();
-      }
-    }, { once: true });
-
-    vid.addEventListener("timeupdate", () => {
-      if (vid.currentTime >= 3.5) {
-        vid.pause();
-      }
-    });
-
-    vid.addEventListener("ended", () => {
-      if (stopTimer) clearTimeout(stopTimer);
-      vid.pause();
-    });
-  }
-
-  function refreshGlobePreviews() {
-    ensurePostVideos();
-    const layer = document.getElementById("linkshop-discovery-layer");
-    if (!layer || typeof postById === "undefined") return;
-
-    layer.querySelectorAll(".globe-business").forEach(el => {
-      if (el.classList.contains("background-preview")) return;
-      const post = postById.get(el.dataset.postId);
-      if (!post) return;
-      const card = el.querySelector(".display-card");
-      if (!card) return;
-
-      if (post.video) {
-        attachCleanVideoPreview(card, post);
-      } else {
-        // Picture posts stay strictly as pictures
-        const existingVid = card.querySelector("video");
-        if (existingVid) existingVid.remove();
-      }
-    });
-  }
-
-  // Keep page scroll/zoom locked at (0, 0)
-  function lockPageViewport() {
-    if (window.scrollX !== 0 || window.scrollY !== 0) {
-      window.scrollTo(0, 0);
-    }
-    if (document.documentElement.scrollTop !== 0) {
-      document.documentElement.scrollTop = 0;
-    }
-    if (document.body.scrollTop !== 0) {
-      document.body.scrollTop = 0;
-    }
-  }
-
-  document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
-  document.addEventListener("gesturechange", e => e.preventDefault(), { passive: false });
-  window.addEventListener("scroll", lockPageViewport, { passive: true });
-
-  ensurePostVideos();
-  refreshGlobePreviews();
-
-  const observer = new MutationObserver(() => {
-    refreshGlobePreviews();
-  });
-
-  const startWatch = () => {
-    const target = document.getElementById("globeViz") || document.body;
-    observer.observe(target, { childList: true, subtree: true });
-    setInterval(() => {
-      refreshGlobePreviews();
-      lockPageViewport();
-    }, 1200);
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      ensurePostVideos();
-      refreshGlobePreviews();
-      startWatch();
-    });
-  } else {
-    startWatch();
   }
 })();
