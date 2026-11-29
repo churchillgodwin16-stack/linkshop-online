@@ -2310,186 +2310,107 @@ if (document.readyState==="loading") {
   document.addEventListener("DOMContentLoaded",startWorldview,{once:true});
 } else {
   startWorldview();
-}
-/* ============================================================
-   WORLDVIEW PART 1 — JOYSTICK, AUTO-SPIN & VIDEO PREVIEWS
+}/* ============================================================
+   WORLDVIEW PART 1 FIX — GLOBE INIT & BILLBOARD PREVIEWS
 ============================================================ */
-(function initGlobeJoystickAndPreviews() {
-  let joyX = 0;
-  let joyY = 0;
-  let joyActive = false;
-  let joyPointerId = null;
-  let lastManualInput = Date.now();
-  const MAX_RADIUS = 28;
-
-  function createJoystick() {
-    if (document.getElementById("wvJoystickPad")) return;
-
-    const pad = document.createElement("div");
-    pad.id = "wvJoystickPad";
-    pad.className = "wv-joystick-pad";
-    pad.setAttribute("role", "slider");
-    pad.setAttribute("aria-label", "Globe movement joystick");
-
-    const knob = document.createElement("div");
-    knob.id = "wvJoystickKnob";
-    knob.className = "wv-joystick-knob";
-    pad.appendChild(knob);
-
-    document.body.appendChild(pad);
-
-    const setKnob = (dx, dy) => {
-      const dist = Math.hypot(dx, dy);
-      const clamped = dist > MAX_RADIUS ? MAX_RADIUS / dist : 1;
-      const sx = dx * clamped;
-      const sy = dy * clamped;
-      joyX = sx / MAX_RADIUS;
-      joyY = sy / MAX_RADIUS;
-      knob.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    };
-
-    const resetKnob = () => {
-      joyActive = false;
-      joyPointerId = null;
-      joyX = 0;
-      joyY = 0;
-      knob.style.transform = "translate(0px, 0px)";
-      lastManualInput = Date.now();
-    };
-
-    pad.addEventListener("pointerdown", e => {
-      e.preventDefault();
-      e.stopPropagation();
-      joyActive = true;
-      joyPointerId = e.pointerId;
-      lastManualInput = Date.now();
-      pad.setPointerCapture(e.pointerId);
-      const rect = pad.getBoundingClientRect();
-      setKnob(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
-    });
-
-    pad.addEventListener("pointermove", e => {
-      if (!joyActive || e.pointerId !== joyPointerId) return;
-      e.preventDefault();
-      e.stopPropagation();
-      lastManualInput = Date.now();
-      const rect = pad.getBoundingClientRect();
-      setKnob(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
-    });
-
-    pad.addEventListener("pointerup", e => {
-      if (e.pointerId === joyPointerId) resetKnob();
-    });
-
-    pad.addEventListener("pointercancel", e => {
-      if (e.pointerId === joyPointerId) resetKnob();
-    });
-  }
-
-  function applyJoystickAndSpin() {
-    if (typeof globeInstance !== "undefined" && globeInstance) {
-      const pov = globeInstance.pointOfView();
-      const controls = globeInstance.controls && globeInstance.controls();
-      const globeVisible = !document.getElementById("globeScreen")?.hidden;
-
-      if (globeVisible && pov) {
-        if (joyActive && (Math.abs(joyX) > 0.04 || Math.abs(joyY) > 0.04)) {
-          if (controls) controls.autoRotate = false;
-          // Left/Right rotates longitude; Up zooms out (+alt), Down zooms in (-alt)
-          const nextLng = pov.lng + joyX * 1.45;
-          const nextLat = Math.max(-75, Math.min(75, pov.lat - joyY * 0.45));
-          const nextAlt = Math.max(0.22, Math.min(4.2, pov.altitude + joyY * 0.025));
-          globeInstance.pointOfView({ lat: nextLat, lng: nextLng, altitude: nextAlt }, 0);
-          if (typeof scheduleDiscoveryUpdate === "function") scheduleDiscoveryUpdate(false);
-        } else if (!joyActive && controls) {
-          // Keep Earth rotating smoothly when untouched
-          const idleLongEnough = Date.now() - lastManualInput > 1200;
-          if (!rotationLocked && !isShowroomOpen && idleLongEnough) {
-            controls.autoRotate = true;
-            controls.autoRotateSpeed = 0.45;
-          }
-        }
+(function fixPart1GlobeAndPreviews() {
+  function ensureGlobeBooted() {
+    if (typeof initGlobe === "function" && typeof globeInstance !== "undefined" && !globeInstance) {
+      try {
+        initGlobe();
+      } catch (err) {
+        console.warn("Globe init retry:", err);
       }
     }
-    requestAnimationFrame(applyJoystickAndSpin);
+    const loading = document.querySelector("#globeViz .globe-loading");
+    if (loading && typeof globeInstance !== "undefined" && globeInstance) {
+      loading.style.display = "none";
+    }
   }
 
-  function runBillboardVideoPreviews() {
+  function syncBillboardMedia() {
     const layer = document.getElementById("linkshop-discovery-layer");
     if (!layer || typeof postById === "undefined") return;
 
-    layer.querySelectorAll(".prominent-business").forEach(el => {
+    layer.querySelectorAll(".globe-business").forEach(el => {
       const post = postById.get(el.dataset.postId);
-      if (!post || !post.video) return;
+      if (!post) return;
 
       const card = el.querySelector(".display-card");
       if (!card) return;
 
-      // Remove any front play icon overlay
+      let img = card.querySelector("img");
+      if (!img && post.image) {
+        img = document.createElement("img");
+        img.src = post.image;
+        img.alt = post.name || "";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;border-radius:5px;";
+        card.prepend(img);
+      }
+
+      // Remove any front play button overlay on previews
       card.querySelectorAll("span").forEach(sp => {
         if (sp.textContent.trim() === "▶") sp.remove();
       });
 
-      if (el.dataset.wvPreviewBound === "1") return;
-      el.dataset.wvPreviewBound = "1";
+      if (post.video && !el.classList.contains("background-preview")) {
+        let vid = card.querySelector("video.wv-billboard-vid");
+        if (!vid) {
+          vid = document.createElement("video");
+          vid.className = "wv-billboard-vid";
+          vid.src = post.video;
+          vid.poster = post.image || "";
+          vid.muted = true;
+          vid.defaultMuted = true;
+          vid.playsInline = true;
+          vid.setAttribute("playsinline", "");
+          vid.preload = "auto";
+          vid.style.cssText =
+            "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none;z-index:1;";
+          card.appendChild(vid);
 
-      const img = card.querySelector("img");
-      const vid = document.createElement("video");
-      vid.src = post.video;
-      vid.poster = post.image;
-      vid.muted = true;
-      vid.defaultMuted = true;
-      vid.playsInline = true;
-      vid.setAttribute("playsinline", "");
-      vid.preload = "metadata";
-      vid.style.cssText =
-        "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none;display:none;";
+          vid.addEventListener("loadeddata", () => {
+            vid.play().catch(() => {});
+          });
 
-      card.insertBefore(vid, img ? img.nextSibling : null);
+          vid.addEventListener("timeupdate", () => {
+            if (vid.currentTime >= 4) {
+              vid.pause();
+            }
+          });
 
-      const startPreview = () => {
-        vid.currentTime = 0;
-        vid.style.display = "block";
-        if (img) img.style.display = "none";
-        vid.play().catch(() => {
-          vid.style.display = "none";
-          if (img) img.style.display = "block";
-        });
-      };
-
-      vid.addEventListener("loadedmetadata", startPreview);
-      vid.addEventListener("timeupdate", () => {
-        if (vid.currentTime >= 3.5) {
-          vid.pause();
+          vid.addEventListener("ended", () => {
+            vid.pause();
+            vid.currentTime = 0;
+          });
         }
-      });
-      vid.addEventListener("ended", () => {
-        vid.pause();
-        vid.currentTime = 0;
-      });
+      }
     });
   }
 
-  const observer = new MutationObserver(() => runBillboardVideoPreviews());
+  ensureGlobeBooted();
+  syncBillboardMedia();
 
-  function bootPart1() {
-    createJoystick();
-    const layer = document.getElementById("linkshop-discovery-layer");
-    if (layer) {
-      observer.observe(layer, { childList: true });
-      runBillboardVideoPreviews();
-    } else {
-      setTimeout(bootPart1, 350);
-    }
-  }
+  const obs = new MutationObserver(() => {
+    ensureGlobeBooted();
+    syncBillboardMedia();
+  });
+
+  const startWatch = () => {
+    const target = document.getElementById("globeViz") || document.body;
+    obs.observe(target, { childList: true, subtree: true });
+    setInterval(() => {
+      ensureGlobeBooted();
+      syncBillboardMedia();
+    }, 1500);
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      bootPart1();
-      requestAnimationFrame(applyJoystickAndSpin);
+      ensureGlobeBooted();
+      startWatch();
     });
   } else {
-    bootPart1();
-    requestAnimationFrame(applyJoystickAndSpin);
+    startWatch();
   }
 })();

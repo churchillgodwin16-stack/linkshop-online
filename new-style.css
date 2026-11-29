@@ -1489,65 +1489,45 @@ body {
   }
 }
 /* ============================================================
-   WORLDVIEW PART 1 — DARK GLOBE, FLOATING NAV & JOYSTICK
+   WORLDVIEW PART 1 FIX — DARK GLOBE & EXOTIC GLOWING BLUE JOYSTICK
 ============================================================ */
 
-/* Keep globe screen dark, borderless, and free of white/corner boxes */
+html,
+body {
+  background-color: #071426 !important;
+}
+
 #globeScreen,
 #globeScreen .world-section,
 #globeScreen .world-stage,
 #globeViz {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
+  background: radial-gradient(ellipse at 50% 45%, #0e2947 0%, #071426 70%, #040c18 100%) !important;
+  color: #f4f7ff;
 }
 
+/* Keep My Space daytime sky strictly scoped to #skyViewScreen */
+#globeScreen::before,
+#globeScreen::after,
 #globeScreen .world-stage::before {
   display: none !important;
 }
 
-/* Float bottom nav items cleanly without a solid box bar */
-.bottom-navigation {
-  background: transparent !important;
-  border-top: 0 !important;
-  backdrop-filter: none !important;
-  pointer-events: none;
-}
-
-.bottom-navigation > * {
-  pointer-events: auto;
-}
-
-/* Hide old +, -, reset buttons and use round joystick instead */
-#globeScreen .globe-controls {
-  display: none !important;
-}
-
+/* Glowing exotic sparkling blue joystick */
 .wv-joystick-pad {
-  position: fixed;
-  right: 18px;
-  bottom: 92px;
-  z-index: 100001;
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  background: rgba(7, 20, 38, 0.72);
-  border: 1.5px solid rgba(54, 214, 194, 0.55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  display: grid;
-  place-items: center;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.28), rgba(4, 15, 34, 0.88) 72%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+  box-shadow:
+    0 0 16px rgba(14, 165, 233, 0.65),
+    0 0 32px rgba(56, 189, 248, 0.35),
+    inset 0 0 12px rgba(125, 211, 252, 0.25) !important;
 }
 
 .wv-joystick-knob {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #6ff7e6, #36d6c2);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-  transform: translate(0px, 0px);
-  pointer-events: none;
-  transition: transform 0.06s linear;
+  background:
+    radial-gradient(circle at 32% 28%, #e0f7ff 0%, #38bdf8 42%, #0284c7 85%, #0369a1 100%) !important;
+  box-shadow:
+    0 0 12px #38bdf8,
+    0 0 24px rgba(14, 165, 233, 0.9),
+    0 0 6px #ffffff !important;
 }
