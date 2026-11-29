@@ -1,4 +1,4 @@
-:root {
+:root {Bb
   --bg: #071426;
   --panel: #10243d;
   --text: #f4f7ff;
@@ -185,6 +185,11 @@ a {
   z-index: 20;
   isolation: isolate;
 }
+
+/* IMPORTANT:
+   JavaScript positions these elements using screen coordinates.
+   They must be absolutely positioned and centred on those
+   coordinates. */
 
 #linkshop-discovery-layer .globe-business {
   position: absolute !important;
@@ -1482,4 +1487,67 @@ body {
   #profileScreen::after {
     animation: none;
   }
+}
+/* ============================================================
+   WORLDVIEW PART 1 — DARK GLOBE, FLOATING NAV & JOYSTICK
+============================================================ */
+
+/* Keep globe screen dark, borderless, and free of white/corner boxes */
+#globeScreen,
+#globeScreen .world-section,
+#globeScreen .world-stage,
+#globeViz {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#globeScreen .world-stage::before {
+  display: none !important;
+}
+
+/* Float bottom nav items cleanly without a solid box bar */
+.bottom-navigation {
+  background: transparent !important;
+  border-top: 0 !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+}
+
+.bottom-navigation > * {
+  pointer-events: auto;
+}
+
+/* Hide old +, -, reset buttons and use round joystick instead */
+#globeScreen .globe-controls {
+  display: none !important;
+}
+
+.wv-joystick-pad {
+  position: fixed;
+  right: 18px;
+  bottom: 92px;
+  z-index: 100001;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: rgba(7, 20, 38, 0.72);
+  border: 1.5px solid rgba(54, 214, 194, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.wv-joystick-knob {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #6ff7e6, #36d6c2);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  transform: translate(0px, 0px);
+  pointer-events: none;
+  transition: transform 0.06s linear;
 }
