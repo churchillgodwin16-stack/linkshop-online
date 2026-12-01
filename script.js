@@ -2414,3 +2414,325 @@ if (document.readyState==="loading") {
     startWatch();
   }
 })();
+/* ============================================================
+   WORLDVIEW — PART 1: GLOBE SPIN, JOYSTICK & VIDEO PREVIEWS
+============================================================ */
+(function worldviewPart1Engine() {
+  "use strict";
+
+  const PREVIEW_VIDEO_SRC =
+    "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+
+  function lockViewportGestureDrift() {
+    document.addEventListener(
+      "gesturestart",
+      e => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    let lastTouchEnd = 0;
+    document.addEventListener(
+      "touchend",
+      e => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 280) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      },
+      { passive: false }
+    );
+  }
+
+  function seedVideoAccounts() {
+    if (typeof allPosts === "undefined" || !Array.isArray(allPosts)) return;
+
+    allPosts.forEach((post, idx) => {
+      if (!post) return;
+      const shouldBeVideo =
+        post.type === "VIDEO" ||
+        post.mediaType === "video" ||
+        Boolean(post.video) ||
+        idx % 4 === 0;
+
+      if (shouldBeVideo) {
+        post.type = "VIDEO";
+        post.mediaType = "video";
+        if (!post.video) {
+          post.video = PREVIEW_VIDEO_SRC;
+        }
+      } else {
+        post.mediaType = "image";
+        post.video = "";
+      }
+    });
+  }
+
+  function ensureGlobeSpinAndInit() {
+    if (typeof globeInstance === "undefined" || !globeInstance) {
+      if (typeof initGlobe === "function") {
+        try {
+          initGlobe();
+        } catch (err) {
+          console.warn("Globe init retry:", err);
+        }
+      }
+    }
+
+    if (typeof globeInstance !== "undefined" && globeInstance) {
+      const loader = document.querySelector("#globeViz .globe-loading");
+      if (loader) loader.style.display = "none";
+
+      try {
+        const controls = globeInstance.controls();
+        if (controls) {
+          controls.enableRotate = true;
+          controls.enableZoom = true;
+          controls.autoRotateSpeed = 0.45;
+
+          const pov = globeInstance.pointOfView();
+          const showroomOpen =
+            typeof isShowroomOpen !== "undefined" ? isShowroomOpen : false;
+          const locked =
+            typeof rotationLocked !== "undefined" ? rotationLocked : false;
+          const interacting =
+            typeof isUserInteracting !== "undefined" ? isUserInteracting : false;
+          const worldAlt =
+            typeof WORLD_ALTITUDE !== "undefined" ? WORLD_ALTITUDE : 2.8;
+
+          if (!locked && !showroomOpen && !interacting && pov && pov.altitude > worldAlt) {
+            controls.autoRotate = true;
+          }
+        }
+      } catch (err) {
+        console.warn("Globe spin sync warning:", err);
+      }
+    }
+  }
+
+  function runAutoStopPreview(videoEl, seconds = 4) {
+    if (!videoEl || videoEl.dataset.wvBound === "1") return;
+    videoEl.dataset.wvBound = "1";
+
+    videoEl.muted = true;
+    videoEl.defaultMuted = true;
+    videoEl.playsInline = true;
+    videoEl.loop = false;
+    videoEl.controls = false;
+    videoEl.setAttribute("muted", "");
+    videoEl.setAttribute("playsinline", "");
+
+    let stopTimeout = null;
+
+    const startSegment = () => {
+      if (stopTimeout) clearTimeout(stopTimeout);
+      try {
+        videoEl.currentTime = 0;
+      } catch (_) {}
+
+      const playRes = videoEl.play();
+      if (playRes && typeof playRes.catch === "function") {
+        playRes.catch(() => {});
+      }
+
+      stopTimeout = setTimeout(() => {
+        videoEl.pause();
+      }, seconds * 1000);
+    };
+
+    if (videoEl.readyState >= 2) {
+      startSegment();
+    } else {
+      videoEl.addEventListener("canplay", startSegment, { once: true });
+      videoEl.load();
+    }
+
+    videoEl.addEventListener("timeupdate", () => {
+      if (videoEl.currentTime >= seconds) {
+        videoEl.pause();
+      }
+    });
+
+    videoEl.addEventListener("ended", () => {
+      if (stopTimeout) clearTimeout(stopTimeout);
+      videoEl.pause();
+    });
+  }
+
+  function syncBillboardPreviews() {
+    if (typeof postById === "undefined") return;
+    const layer = document.getElementById("linkshop-discovery-layer");
+    if (!layer) return;
+
+    layer.querySelectorAll(".globe-business").forEach(el => {
+      const post = postById.get(el.dataset.postId);
+      const card = el.querySelector(".display-card");
+      if (!post || !card) return;
+
+      // Never display a play icon badge over previews
+      card.querySelectorAll("span").forEach(span => {
+        const txt = span.textContent.trim();
+        if (txt === "▶" || txt === "►") {
+          span.remove();
+        }
+      });
+
+      if (post.video && !el.classList.contains("background-preview")) {
+        let vid = card.querySelector("video.wv-card-video-preview");
+        if (!vid) {
+          vid = document.createElement("video");
+          vid.className = "wv-card-video-preview";
+          vid.src = post.video;
+          if (post.image) vid.poster = post.image;
+          card.style.position = "relative";
+          card.insertBefore(vid, card.firstChild);
+          runAutoStopPreview(vid, 4);
+        }
+      } else {
+        const existing = card.querySelector("video.wv-card-video-preview");
+        if (existing) existing.remove();
+      }
+    });
+  }
+
+  function mountGlowingBlueJoystick() {
+    if (document.getElementById("wvBlueJoystick")) return;
+
+    const pad = document.createElement("div");
+    pad.id = "wvBlueJoystick";
+    pad.className = "wv-blue-joystick";
+    pad.setAttribute("aria-label", "Globe joystick");
+
+    const knob = document.createElement("div");
+    knob.id = "wvBlueJoystickKnob";
+    knob.className = "wv-blue-joystick-knob";
+
+    pad.appendChild(knob);
+    document.body.appendChild(pad);
+
+    const maxTravel = 26;
+    let activePointerId = null;
+    let joyX = 0;
+    let joyY = 0;
+    let animFrame = null;
+
+    function tickGlobeControl() {
+      if (
+        typeof globeInstance !== "undefined" &&
+        globeInstance &&
+        (Math.abs(joyX) > 0.02 || Math.abs(joyY) > 0.02)
+      ) {
+        const pov = globeInstance.pointOfView();
+        if (pov) {
+          // Left/Right rolls globe horizontally; Up zooms out, Down zooms in
+          const nextLng =
+            typeof normalizeLongitude === "function"
+              ? normalizeLongitude(pov.lng + joyX * 1.55)
+              : pov.lng + joyX * 1.55;
+
+          const altStep = joyY * 0.035;
+          const nextAlt = Math.max(0.25, Math.min(4.2, pov.altitude + altStep));
+
+          globeInstance.pointOfView(
+            { lat: pov.lat, lng: nextLng, altitude: nextAlt },
+            0
+          );
+
+          if (typeof refreshBackgroundPreviewPositions === "function") {
+            refreshBackgroundPreviewPositions();
+          }
+        }
+      }
+
+      if (activePointerId !== null) {
+        animFrame = requestAnimationFrame(tickGlobeControl);
+      } else {
+        animFrame = null;
+      }
+    }
+
+    function setKnobFromPointer(clientX, clientY) {
+      const rect = pad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxTravel) {
+        dx = (dx / dist) * maxTravel;
+        dy = (dy / dist) * maxTravel;
+      }
+
+      knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      joyX = dx / maxTravel;
+      joyY = dy / maxTravel;
+
+      if (typeof globeInstance !== "undefined" && globeInstance) {
+        globeInstance.controls().autoRotate = false;
+      }
+    }
+
+    pad.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      activePointerId = e.pointerId;
+      pad.setPointerCapture(e.pointerId);
+      setKnobFromPointer(e.clientX, e.clientY);
+      if (!animFrame) animFrame = requestAnimationFrame(tickGlobeControl);
+    });
+
+    pad.addEventListener("pointermove", e => {
+      if (e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setKnobFromPointer(e.clientX, e.clientY);
+    });
+
+    function releaseJoystick(e) {
+      if (activePointerId !== null && (!e || e.pointerId === activePointerId)) {
+        activePointerId = null;
+        joyX = 0;
+        joyY = 0;
+        knob.style.transform = "translate(0px, 0px)";
+        if (animFrame) {
+          cancelAnimationFrame(animFrame);
+          animFrame = null;
+        }
+        if (typeof scheduleDiscoveryUpdate === "function") {
+          scheduleDiscoveryUpdate(true);
+        }
+      }
+    }
+
+    pad.addEventListener("pointerup", releaseJoystick);
+    pad.addEventListener("pointercancel", releaseJoystick);
+  }
+
+  function initPart1() {
+    lockViewportGestureDrift();
+    seedVideoAccounts();
+    mountGlowingBlueJoystick();
+    ensureGlobeSpinAndInit();
+    syncBillboardPreviews();
+
+    const observer = new MutationObserver(() => {
+      ensureGlobeSpinAndInit();
+      syncBillboardPreviews();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    setInterval(() => {
+      ensureGlobeSpinAndInit();
+      syncBillboardPreviews();
+    }, 1500);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPart1, { once: true });
+  } else {
+    initPart1();
+  }
+})();

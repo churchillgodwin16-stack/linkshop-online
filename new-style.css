@@ -1531,3 +1531,110 @@ body {
     0 0 24px rgba(14, 165, 233, 0.9),
     0 0 6px #ffffff !important;
 }
+/* ============================================================
+   WORLDVIEW — PART 1: GLOBE LOCK, FLOATING HUD & BLUE JOYSTICK
+============================================================ */
+
+html,
+body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+.globe-hint,
+.globe-controls,
+.globe-corners,
+.corner-bracket {
+  display: none !important;
+}
+
+#globeScreen,
+#globeScreen .world-section,
+#globeScreen .world-stage,
+#globeViz {
+  background: radial-gradient(ellipse at 50% 45%, #0d2644 0%, #061324 72%, #030a14 100%) !important;
+  color: #f4f7ff;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+#globeScreen::before,
+#globeScreen::after,
+#globeScreen .world-stage::before,
+#globeScreen .world-stage::after,
+#globeViz::before,
+#globeViz::after {
+  display: none !important;
+  content: none !important;
+}
+
+#globeScreen .globe-header,
+#globeScreen .world-header,
+.bottom-navigation {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.bottom-navigation {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100000;
+  pointer-events: none;
+}
+
+.bottom-navigation > * {
+  pointer-events: auto;
+}
+
+.wv-blue-joystick {
+  position: fixed;
+  right: 18px;
+  bottom: 92px;
+  z-index: 100001;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(56, 189, 248, 0.34), rgba(3, 14, 32, 0.9) 74%);
+  border: 1.5px solid rgba(56, 189, 248, 0.92);
+  box-shadow:
+    0 0 16px rgba(14, 165, 233, 0.78),
+    0 0 34px rgba(56, 189, 248, 0.42),
+    inset 0 0 12px rgba(125, 211, 252, 0.28);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.wv-blue-joystick-knob {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #e0f7ff 0%, #38bdf8 45%, #0284c7 85%, #0369a1 100%);
+  box-shadow:
+    0 0 12px #38bdf8,
+    0 0 24px rgba(14, 165, 233, 0.92),
+    0 0 6px #ffffff;
+  transform: translate(0px, 0px);
+  pointer-events: none;
+  transition: transform 0.05s linear;
+}
+
+.wv-card-video-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 1;
+}
